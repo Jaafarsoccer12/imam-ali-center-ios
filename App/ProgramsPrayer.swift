@@ -209,12 +209,10 @@ private final class PrayerAlmanac: ObservableObject {
         let date: Date
         let moments: [PrayerMoment]
         let tomorrowFajr: PrayerMoment
-        let fromProvider: Bool
 
-        init(date: Date, minutes: [Int]? = nil) {
+        init(date: Date) {
             self.date = date
-            fromProvider = minutes != nil
-            moments = SpringfieldPrayers.assemble(minutes ?? SpringfieldPrayers.localMinutes(on: date), on: date)
+            moments = SpringfieldPrayers.assemble(SpringfieldPrayers.localMinutes(on: date), on: date)
             let tomorrow = SpringfieldClock.calendar.date(byAdding: .day, value: 1, to: date)!
             tomorrowFajr = SpringfieldPrayers.assemble(SpringfieldPrayers.localMinutes(on: tomorrow), on: tomorrow)[0]
         }
@@ -225,40 +223,18 @@ private final class PrayerAlmanac: ObservableObject {
     }
 
     @Published private var day: Day
-    private var inFlight: Set<String> = []
-    private var lastAttempt: [String: Date] = [:]
 
     private init() {
-        let date = Date()
-        let defaults = UserDefaults.standard
-        let cached = defaults.string(forKey: "prayerCalendar.day") == SpringfieldClock.apiDay(date)
-            ? defaults.array(forKey: "prayerCalendar.minutes") as? [Int] : nil
-        let valid = cached?.count == 6 && cached?.allSatisfy { (0..<1440).contains($0) } == true
-        day = Day(date: date, minutes: valid ? cached : nil)
+        day = Day(date: Date())
     }
 
     func schedule(on date: Date) -> Day {
         SpringfieldClock.calendar.isDate(date, inSameDayAs: day.date) ? day : Day(date: date)
     }
 
-    func refresh(for date: Date) async {
-        let key = SpringfieldClock.apiDay(date)
-        if SpringfieldClock.calendar.isDate(date, inSameDayAs: day.date) {
-            if day.fromProvider { return }
-        } else { day = Day(date: date) }
-        guard !inFlight.contains(key), Date().timeIntervalSince(lastAttempt[key] ?? .distantPast) >= 899 else { return }
-        inFlight.insert(key)
-        lastAttempt = [key: Date()]
-        defer { inFlight.remove(key) }
-        do {
-            let minutes = try await SpringfieldPrayers.liveMinutes(on: date)
-            guard SpringfieldClock.apiDay(Date()) == key else { return }
-            day = Day(date: date, minutes: minutes)
-            UserDefaults.standard.set(minutes, forKey: "prayerCalendar.minutes")
-            UserDefaults.standard.set(key, forKey: "prayerCalendar.day")
-        } catch {
-            // Local timings remain on screen, with their source explicitly identified.
-            if Task.isCancelled { lastAttempt.removeValue(forKey: key) }
+    func refresh(for date: Date) {
+        if !SpringfieldClock.calendar.isDate(date, inSameDayAs: day.date) {
+            day = Day(date: date)
         }
     }
 }
@@ -296,7 +272,7 @@ struct HomePrayerCard: View {
             .buttonStyle(.plain).foregroundStyle(AlmanacStyle.pine)
             .accessibilityLabel(spoken)
             .accessibilityHint("Shows all prayer times in Springfield.")
-            .task(id: Int(context.date.timeIntervalSince1970) / 900) { await almanac.refresh(for: context.date) }
+            .task(id: Int(context.date.timeIntervalSince1970) / 900) { almanac.refresh(for: context.date) }
         }
     }
 
@@ -368,7 +344,7 @@ struct PrayerScreen: View {
                     }
                     Text("For congregation and iqamah times, check with the Center.")
                         .font(.body).foregroundStyle(AlmanacStyle.muted).padding(.top, 14)
-                    method(day.fromProvider).padding(.vertical, 12)
+                    method().padding(.vertical, 12)
                     AlmanacEyebrow(title: "At the Center").padding(.top, 14).padding(.bottom, 12)
                     Text("Friday Prayer").font(.system(.title2, design: .serif))
                     Text("Fridays at 1:10 PM with Sheikh Mustafa Akhound.")
@@ -382,7 +358,7 @@ struct PrayerScreen: View {
                 .frame(maxWidth: .infinity)
             }
             .foregroundStyle(AlmanacStyle.pine).background(AlmanacStyle.paper).tint(AlmanacStyle.pine)
-            .task(id: Int(now.timeIntervalSince1970) / 900) { await almanac.refresh(for: now) }
+            .task(id: Int(now.timeIntervalSince1970) / 900) { almanac.refresh(for: now) }
         }
     }
 
@@ -417,14 +393,11 @@ struct PrayerScreen: View {
         .background(RoundedRectangle(cornerRadius: 13).fill(AlmanacStyle.pine))
     }
 
-    private func method(_ online: Bool) -> some View {
+    private func method() -> some View {
         DisclosureGroup(isExpanded: $methodExpanded) {
             VStack(alignment: .leading, spacing: 0) {
-                Text(online ? "AlAdhan provides these astronomical times for Springfield using the Institute of Geophysics, University of Tehran method (method 7)." : "Times are calculated locally for Springfield using the University of Tehran method 7 parameters: Fajr 17.7°, Maghrib 4.5°, and Isha 14°.")
+                Text("Times are calculated on this device using fixed Springfield coordinates and these astronomical parameters: Fajr 17.7°, Maghrib 4.5°, and Isha 14°. They are estimates; check with the Center for congregation times.")
                     .font(.body).foregroundStyle(AlmanacStyle.muted).padding(.vertical, 10)
-                methodLink("AlAdhan method data", "https://api.aladhan.com/v1/methods")
-                methodLink("University of Tehran Calendar Center", "https://calendar.ut.ac.ir/Fa/")
-                methodLink("AlAdhan API details", "https://aladhan.com/prayer-times-api")
             }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             Label("How times are calculated", systemImage: "info.circle")
@@ -432,13 +405,4 @@ struct PrayerScreen: View {
         }
     }
 
-    private func methodLink(_ title: String, _ destination: String) -> some View {
-        Link(destination: URL(string: destination)!) {
-            HStack(spacing: 7) {
-                Text(title).multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
-                Image(systemName: "arrow.up.right").font(.subheadline.weight(.semibold)).accessibilityHidden(true)
-            }
-            .font(.body.weight(.medium)).padding(.vertical, 6).frame(minHeight: 48).contentShape(Rectangle())
-        }
-    }
 }

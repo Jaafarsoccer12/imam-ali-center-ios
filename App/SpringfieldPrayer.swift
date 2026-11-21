@@ -15,11 +15,6 @@ enum SpringfieldClock {
         return String(format: "%d:%02d %@", hour % 12 == 0 ? 12 : hour % 12, parts.minute ?? 0, hour < 12 ? "AM" : "PM")
     }
 
-    static func apiDay(_ date: Date) -> String {
-        let parts = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%02d-%02d-%04d", parts.day!, parts.month!, parts.year!)
-    }
-
     static func dateLabel(_ date: Date) -> String {
         date.formatted(Date.FormatStyle(locale: Locale(identifier: "en_US"), calendar: calendar, timeZone: zone)
             .weekday(.wide).month(.wide).day())
@@ -93,35 +88,4 @@ enum SpringfieldPrayers {
         ].map { ((Int($0.rounded()) % 1440) + 1440) % 1440 }
     }
 
-    struct APIResponse: Decodable {
-        struct Day: Decodable {
-            let timings: [String: String]
-            let date: DayDate
-            struct DayDate: Decodable {
-                struct Gregorian: Decodable { let date: String }
-                let gregorian: Gregorian
-            }
-        }
-        let code: Int
-        let data: Day
-    }
-
-    static func liveMinutes(on day: Date) async throws -> [Int] {
-        let key = SpringfieldClock.apiDay(day)
-        var endpoint = URLComponents(string: "https://api.aladhan.com/v1/timingsByCity/" + key)!
-        endpoint.queryItems = [("city", "Springfield"), ("state", "Virginia"), ("country", "United States"),
-                               ("method", "7"), ("school", "0")].map { URLQueryItem(name: $0.0, value: $0.1) }
-        var request = URLRequest(url: endpoint.url!, timeoutInterval: 8)
-        request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (data, response) = try await URLSession.shared.data(for: request)
-        guard (response as? HTTPURLResponse)?.statusCode == 200 else { throw URLError(.badServerResponse) }
-        let payload = try JSONDecoder().decode(APIResponse.self, from: data)
-        guard payload.code == 200, payload.data.date.gregorian.date == key else { throw URLError(.cannotParseResponse) }
-        return try names.map { name in
-            let raw = payload.data.timings[name]?.prefix(5).split(separator: ":")
-            guard let raw, raw.count == 2, let hour = Int(raw[0]), let minute = Int(raw[1]),
-                  (0..<24).contains(hour), (0..<60).contains(minute) else { throw URLError(.cannotParseResponse) }
-            return hour * 60 + minute
-        }
-    }
 }

@@ -1,20 +1,20 @@
 # Imam Ali Center iOS App Privacy Policy
 
-Effective date: November 8, 2026
+Effective date: November 21, 2026
 
 Imam Ali Center operates this public community information app. Contact us at iacdmv@gmail.com, (571) 444-3578, or 7900 Backlick Road, Springfield, VA 22150 with privacy questions or requests.
 
 ## App features and information on your device
 
-The app does not require an account. Its native screens do not contain advertising or analytics SDKs and do not request your contacts, camera, microphone, photo library, or GPS location. Prayer times use a fixed location in Springfield, Virginia. The weekly schedule and selected reading pages are cached on your device. Removing the app removes these local app copies through the operating system.
+The app does not require an account. Its native screens do not contain advertising or analytics SDKs and do not request your contacts, camera, microphone, photo library, or GPS location. Prayer times are calculated on your device for fixed Springfield, Virginia coordinates; the app does not send those coordinates to a prayer-time service. The weekly schedule and selected reading pages are cached on your device. Removing the app removes these local app copies through the operating system.
 
 Adding a gathering to your calendar opens Apple's event editor, where you review the event and choose whether to save it. The app does not upload your calendar contents to Imam Ali Center.
 
 ## Network requests and website content
 
-The app requests current information from imamalicenter.org and prayer times from AlAdhan. Requests expose ordinary connection information, such as an IP address, to the provider receiving the request. The prayer-time request uses Springfield, Virginia, rather than your device's precise location.
+The app requests the current weekly schedule and live reading pages from imamalicenter.org. Those requests expose ordinary connection information, such as an IP address, to the Center's hosting provider. Prayer times are calculated locally and are not sent to a prayer-time provider.
 
-Live information pages can load the Center website inside the app. The embedded reader uses temporary website storage and blocks known Google Analytics, Google Tag Manager, Cloudflare analytics, and advertising-network domains before loading live pages. If that protection cannot be initialized, it uses the saved reading copy or shows the page as unavailable. These reader protections do not apply to websites opened in Safari or another external service. That website uses Google Analytics and Cloudflare services, and may load YouTube media and Google Maps. These services may process usage information, online identifiers, browser or device information, and connection logs, and may use cookies or similar technologies under their own policies. The native app's lack of an analytics SDK does not mean that live web pages collect no data.
+Live information pages can load the Center website inside the app using temporary, nonpersistent website storage. Before loading a live page, the embedded reader blocks Google Analytics, Google Tag Manager, Cloudflare Web Analytics beacons, and known advertising-network domains. If the filter cannot initialize, the app uses a saved copy or shows the page as unavailable. The app does not use its Product Interaction data to track people across other companies' apps or websites or share it with data brokers. These reader protections do not apply to websites opened in Safari or another external service. The Center website uses Google Analytics and Cloudflare services and may load YouTube media and Google Maps; those services may process usage information, online identifiers, browser or device information, and connection logs under their own policies.
 
 Apple Maps and other services opened by your actions are subject to those services' privacy policies. Social media, video, linked organizations, and donation providers also operate their own services. Review the relevant provider's policy before sharing information with it.
 

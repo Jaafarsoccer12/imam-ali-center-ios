@@ -33,8 +33,10 @@ struct DetailReader: View {
                 }
                 Spacer(minLength: 2)
                 Menu {
-                    Button("Open in Safari", systemImage: "safari") { reader.openSystem(reader.canonicalURL) }
-                    ShareLink(item: reader.canonicalURL)
+                    if !reader.isSnapshotOnly {
+                        Button("Open in Safari", systemImage: "safari") { reader.openSystem(reader.canonicalURL) }
+                        ShareLink(item: reader.canonicalURL)
+                    }
                     if !reader.offline && reader.hasSavedCopy {
                         Button("Read saved copy", systemImage: "tray.full") { reader.readSavedCopy() }
                     }
@@ -60,19 +62,25 @@ struct DetailReader: View {
                 }
 
             if reader.offline {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 12) {
-                        savedCopyLabel
-                        Spacer(minLength: 12)
-                        livePageButton
+                if reader.isSnapshotOnly {
+                    savedCopyLabel.padding(.horizontal, 18).padding(.vertical, 3)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .foregroundStyle(CenterInk.pine).background(CenterInk.gold.opacity(0.32))
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            savedCopyLabel
+                            Spacer(minLength: 12)
+                            livePageButton
+                        }
+                        VStack(alignment: .leading, spacing: 2) {
+                            savedCopyLabel
+                            livePageButton
+                        }.frame(maxWidth: .infinity, alignment: .leading)
                     }
-                    VStack(alignment: .leading, spacing: 2) {
-                        savedCopyLabel
-                        livePageButton
-                    }.frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 18).padding(.vertical, 3)
+                    .foregroundStyle(CenterInk.pine).background(CenterInk.gold.opacity(0.32))
                 }
-                .padding(.horizontal, 18).padding(.vertical, 3)
-                .foregroundStyle(CenterInk.pine).background(CenterInk.gold.opacity(0.32))
             }
 
             if reader.cannotLoad {
@@ -104,7 +112,7 @@ struct DetailReader: View {
         .alert("Link unavailable", isPresented: $reader.linkUnavailable) {
             Button("OK", role: .cancel) {}
         } message: {
-            Text("This device could not open the link.")
+            Text("This link cannot be opened from the app.")
         }
     }
 
@@ -162,6 +170,17 @@ private struct ReaderPresentation: Identifiable {
 
 private enum CenterPageStore {
     static let scheme = "iac-saved"
+    static func isSnapshotOnly(_ url: URL) -> Bool {
+        guard isCenter(url) else { return false }
+        let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/")).lowercased()
+        return path == "calendar" || path == "prayer-times"
+    }
+
+    static func isBlockedHost(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return host.hasSuffix(".ir")
+    }
+
     static func isCenter(_ url: URL) -> Bool {
         url.scheme?.lowercased() == "https" &&
             ["imamalicenter.org", "www.imamalicenter.org"].contains(url.host?.lowercased() ?? "")
@@ -310,7 +329,7 @@ private final class CenterReaderState: NSObject, ObservableObject, WKNavigationD
     func start() {
         guard !started else { return }
         started = true
-        let rules = #"[{"trigger":{"url-filter":"^https?://([^/]+[.])?(googletagmanager[.]com|google-analytics[.]com|analytics[.]google[.]com|cloudflareinsights[.]com|doubleclick[.]net|googleadservices[.]com|googlesyndication[.]com)/"},"action":{"type":"block"}}]"#
+        let rules = #"[{"trigger":{"url-filter":"^https?://([^/]+[.])?(googletagmanager[.]com|google-analytics[.]com|analytics[.]google[.]com|static[.]cloudflareinsights[.]com|cloudflareinsights[.]com|doubleclick[.]net|googleadservices[.]com|googlesyndication[.]com)/"},"action":{"type":"block"}},{"trigger":{"url-filter":"^https://(www[.])?imamalicenter[.]org/cdn-cgi/rum([/?#]|$)"},"action":{"type":"block"}},{"trigger":{"url-filter":"^https?://([^/]+[.])*[^/]+[.]ir([/:?#]|$)"},"action":{"type":"block"}}]"#
         WKContentRuleListStore.default().compileContentRuleList(forIdentifier: "IACReaderPrivacy-v1", encodedContentRuleList: rules) { [weak self] list, _ in
             Task { @MainActor in
                 guard let self else { return }
@@ -330,10 +349,15 @@ private final class CenterReaderState: NSObject, ObservableObject, WKNavigationD
         guard privacyReady else { return }
         cannotLoad = false
         loading = true
+        if isSnapshotOnly {
+            readSavedCopy()
+            return
+        }
         webView.load(URLRequest(url: canonicalURL, cachePolicy: .reloadRevalidatingCacheData, timeoutInterval: 12))
     }
 
     var hasSavedCopy: Bool { CenterPageStore.saved(canonicalURL) != nil }
+    var isSnapshotOnly: Bool { CenterPageStore.isSnapshotOnly(canonicalURL) }
 
     func readSavedCopy() {
         guard let saved = CenterPageStore.saved(canonicalURL) else { return }
@@ -363,6 +387,11 @@ private final class CenterReaderState: NSObject, ObservableObject, WKNavigationD
     func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
                  decisionHandler: @escaping @MainActor @Sendable (WKNavigationActionPolicy) -> Void) {
         guard let url = action.request.url else { decisionHandler(.cancel); return }
+        if CenterPageStore.isBlockedHost(url) {
+            decisionHandler(.cancel)
+            linkUnavailable = true
+            return
+        }
         if action.targetFrame?.isMainFrame == false { decisionHandler(.allow); return }
         if url.scheme == "iac-live", url.host == "retry", action.sourceFrame.request.url?.scheme == CenterPageStore.scheme {
             decisionHandler(.cancel)
@@ -377,6 +406,12 @@ private final class CenterReaderState: NSObject, ObservableObject, WKNavigationD
             return
         }
         if let canonical = CenterPageStore.canonical(url) {
+            if CenterPageStore.isSnapshotOnly(canonical) {
+                decisionHandler(.cancel)
+                canonicalURL = canonical
+                readSavedCopy()
+                return
+            }
             if action.targetFrame == nil {
                 decisionHandler(.cancel)
                 webView.load(action.request)
