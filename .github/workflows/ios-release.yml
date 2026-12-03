@@ -5,7 +5,7 @@ on:
 
 jobs:
   archive-and-upload:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     env:
       APPLE_ID: ${{ secrets.APPLE_ID }}
       APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
@@ -70,6 +70,10 @@ jobs:
           test "$actual_bundle_id" = "$BUNDLE_ID"
           test "$actual_version" = '1.0.4'
           test "$actual_build" = '11'
+          sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
+          sdk_major=${sdk_version%%.*}
+          printf 'Auditing iOS SDK: %s\n' "$sdk_version"
+          test "$sdk_major" -ge 26
 
           if /usr/bin/grep -R -a -q 'NSUserTrackingUsageDescription' "$app_bundle"; then
             echo '::error title=Privacy check::NSUserTrackingUsageDescription must not be present anywhere in the app archive.'
@@ -100,7 +104,7 @@ jobs:
           set -euo pipefail
           export_options="$RUNNER_TEMP/ExportOptions.plist"
           plutil -create xml1 "$export_options"
-          /usr/libexec/PlistBuddy -c 'Add :method string app-store' "$export_options"
+          /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' "$export_options"
           /usr/libexec/PlistBuddy -c 'Add :signingStyle string manual' "$export_options"
           /usr/libexec/PlistBuddy -c "Add :teamID string $DEVELOPMENT_TEAM" "$export_options"
           /usr/libexec/PlistBuddy -c 'Add :provisioningProfiles dict' "$export_options"
