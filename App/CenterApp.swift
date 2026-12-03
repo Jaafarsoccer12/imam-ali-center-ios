@@ -109,6 +109,11 @@ struct CenterShell: View {
         let host = url.host?.lowercased()
         if host == "imamalicenter.org" || host == "www.imamalicenter.org" {
             let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            if path == "donate" || (path.isEmpty && url.fragment == "donate") {
+                // Donations must complete outside the app in the system browser.
+                systemOpen(url) { if !$0 { unavailable = true } }
+                return
+            }
             switch (path, url.fragment ?? "") {
             case ("prayer-times", ""), ("", "prayer-times"): prayer = true
             case ("", "programs"): tab = .programs
@@ -116,6 +121,8 @@ struct CenterShell: View {
             case ("", ""), ("", "home"): tab = .home
             default: detail = CenterPage(url: url)
             }
+        } else if host == "imam-ali-center.square.site" {
+            systemOpen(url) { if !$0 { unavailable = true } }
         } else if ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
             if host == "maps.apple.com" || host == "maps.google.com" || host == "apps.apple.com" {
                 systemOpen(url) { if !$0 { unavailable = true } }

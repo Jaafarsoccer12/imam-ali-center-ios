@@ -376,6 +376,11 @@ private final class CenterReaderState: NSObject, ObservableObject, WKNavigationD
     private func openExternal(_ url: URL) {
         guard let scheme = url.scheme?.lowercased() else { return }
         let host = url.host?.lowercased() ?? ""
+        if host == "imam-ali-center.square.site" {
+            // Keep donation and membership checkout in the system browser.
+            openSystem(url)
+            return
+        }
         if ["tel", "mailto", "sms", "maps", "itms-apps"].contains(scheme)
             || ["maps.google.com", "maps.apple.com", "apps.apple.com", "play.google.com"].contains(host) {
             openSystem(url)

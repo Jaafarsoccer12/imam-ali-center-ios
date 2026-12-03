@@ -20,7 +20,7 @@ Apple Maps and other services opened by your actions are subject to those servic
 
 ## Information you choose to send
 
-If you contact the Center, sign up for updates, request a service, or make a donation, you may provide contact details, correspondence, or other information needed for that request. Contact forms that prepare an email allow you to review and send it through your email app. Payment details are handled by the payment provider; the native app does not store card details.
+If you contact the Center, sign up for updates, or request a service, you may provide contact details, correspondence, or other information needed for that request. Contact forms that prepare an email allow you to review and send it through your email app. Donation and membership checkout opens in your system browser and is handled by Square; the native app does not accept payments or store card details.
 
 We use information you provide to respond to your requests, administer the services or updates you request, maintain necessary organizational records, and meet applicable obligations. We share information with service providers involved in those purposes or when required by law. Sensitive personal matters should be discussed directly with the Center rather than entered into an unrelated public website or social media service.
 
