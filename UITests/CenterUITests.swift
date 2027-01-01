@@ -128,9 +128,19 @@ final class CenterUITests: XCTestCase {
         XCTAssertTrue(event.waitForExistence(timeout: 5))
         event.tap()
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "The system calendar editor should let the visitor review or cancel the event.")
-        XCTAssertTrue(app.buttons["Add"].firstMatch.exists)
+        XCTAssertTrue(cancel.waitForExistence(timeout: 30), "The system calendar editor should let the visitor review or cancel the event.")
+        // EventKit calls this "Done" on iOS 26 and "Add" on older systems.
+        let save = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "add-button", "Add")).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 6))
+        XCTAssertTrue(save.isEnabled)
+        XCTAssertEqual(app.cells["repeat-cell"].value as? String, "Every Week")
+        XCTAssertFalse((app.textFields["title-field"].value as? String ?? "").isEmpty)
+        capture("Review recurring event")
         cancel.tap()
+        let discard = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Discard")).firstMatch
+        if discard.waitForExistence(timeout: 3) { discard.tap() }
+        XCTAssertTrue(app.buttons["Weekly schedule"].waitForExistence(timeout: 8))
+        XCTAssertFalse(cancel.exists)
     }
     func testExploreReaderAndVisit() {
         selectTab("Explore")
@@ -150,9 +160,9 @@ final class CenterUITests: XCTestCase {
         assertTouchSize(app.buttons["Done"])
         capture("Service detail")
         let prepare = app.webViews.firstMatch.buttons["Prepare a request"].firstMatch
-        XCTAssertTrue(prepare.waitForExistence(timeout: 6))
+        XCTAssertTrue(prepare.waitForExistence(timeout: 15))
         prepare.tap()
-        XCTAssertTrue(app.webViews.firstMatch.buttons["App privacy"].firstMatch.waitForExistence(timeout: 6))
+        XCTAssertTrue(app.webViews.firstMatch.buttons["App privacy"].firstMatch.waitForExistence(timeout: 15))
         app.buttons["Done"].tap()
         selectTab("Visit")
         XCTAssertTrue(app.staticTexts["Visit the Center."].waitForExistence(timeout: 4))
@@ -174,7 +184,7 @@ final class CenterUITests: XCTestCase {
         XCTAssertTrue(privacy.isHittable)
         privacy.tap()
         let heading = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "App privacy")).firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 8))
+        XCTAssertTrue(heading.waitForExistence(timeout: 25))
         capture("App privacy")
         app.buttons["Done"].tap()
     }

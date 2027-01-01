@@ -12,8 +12,12 @@ struct DetailReader: View {
             HStack {
                 Text("Imam Ali Center").font(.headline)
                 Spacer()
-                Button("Done") { dismiss() }
-                    .font(.body.weight(.semibold)).frame(minWidth: 60, minHeight: 48)
+                Button { dismiss() } label: {
+                    Text("Done").font(.body.weight(.semibold))
+                        .padding(.horizontal, 15).frame(minWidth: 60, minHeight: 48)
+                        .background(CenterInk.accent.opacity(0.08), in: Capsule())
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain)
             }
             .foregroundStyle(CenterInk.ink).padding(.horizontal, 18).padding(.top, 8)
             Divider()
