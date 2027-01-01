@@ -326,10 +326,70 @@ struct ExploreScreen: View {
     }
 }
 
+/// Loading map tiles must never delay access to the address, contact details or privacy policy.
+private struct CenterMapPreview: View {
+    let center: CLLocationCoordinate2D
+    @Environment(\.colorScheme) private var scheme
+    @State private var image: UIImage?
+    @State private var request: MKMapSnapshotter?
+    @State private var failed = false
+    @State private var attempt = 0
+
+    var body: some View {
+        GeometryReader { bounds in
+            ZStack {
+                if let image {
+                    Image(uiImage: image).resizable().accessibilityHidden(true)
+                    Image(systemName: "mappin.circle.fill")
+                        .font(.title).symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color(red: 0.13, green: 0.24, blue: 0.41))
+                } else if failed {
+                    VStack(spacing: 8) {
+                        Text("Map unavailable").foregroundStyle(CenterInk.muted)
+                        Button("Try again") { attempt += 1 }.frame(minHeight: 44)
+                    }
+                } else {
+                    ProgressView("Loading map")
+                }
+            }
+            .frame(width: bounds.size.width, height: bounds.size.height)
+            .task(id: "\(bounds.size.width)-\(scheme)-\(attempt)") {
+                request?.cancel()
+                image = nil
+                failed = false
+                guard bounds.size.width > 0 else { return }
+                let options = MKMapSnapshotter.Options()
+                options.region = MKCoordinateRegion(center: center, latitudinalMeters: 1400, longitudinalMeters: 1400)
+                options.size = bounds.size
+                options.traitCollection = UITraitCollection(userInterfaceStyle: scheme == .dark ? .dark : .light)
+                let loader = MKMapSnapshotter(options: options)
+                request = loader
+                loader.start { [weak loader] snapshot, _ in
+                    guard let loader, request === loader else { return }
+                    request = nil
+                    image = snapshot?.image
+                    failed = snapshot == nil
+                }
+                do { try await Task.sleep(for: .seconds(12)) } catch { return }
+                if request === loader {
+                    request = nil
+                    loader.cancel()
+                    failed = true
+                }
+            }
+            .onDisappear {
+                request?.cancel()
+                request = nil
+            }
+        }.frame(height: 220)
+    }
+}
+
 struct VisitScreen: View {
     let open: (URL) -> Void
     @Environment(\.dynamicTypeSize) private var textSize
     @State private var copyValue: String?
+    @State private var showMap = false
     private let center = CLLocationCoordinate2D(latitude: 38.74365, longitude: -77.19060)
     private let address = "7900 Backlick Rd\nSpringfield, VA 22150"
 
@@ -389,14 +449,14 @@ struct VisitScreen: View {
 
     private var locationCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1400, longitudinalMeters: 1400)), interactionModes: [.pan, .zoom]) {
-                Marker("Imam Ali Center", coordinate: center).tint(CenterInk.accent)
-            }
-            .mapStyle(.standard(elevation: .flat, emphasis: .automatic, pointsOfInterest: .excludingAll))
-            .frame(height: 220).accessibilityLabel("Map showing Imam Ali Center in Springfield, Virginia")
             VStack(alignment: .leading, spacing: 14) {
                 Text(address).font(.system(.title2, design: .serif).weight(.semibold)).lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
+                Button { showMap.toggle() } label: {
+                    Label(showMap ? "Hide map" : "Show map", systemImage: "map")
+                        .font(.body.weight(.semibold)).frame(minHeight: 44)
+                }.accessibilityHint("Map of the Center in Springfield, Virginia")
+                if showMap { CenterMapPreview(center: center) }
                 Button { copyValue = address } label: {
                     Label("Copy address", systemImage: "doc.on.doc")
                         .font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)

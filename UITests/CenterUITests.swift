@@ -157,6 +157,15 @@ final class CenterUITests: XCTestCase {
         selectTab("Visit")
         XCTAssertTrue(app.staticTexts["Visit the Center."].waitForExistence(timeout: 4))
         capture("Visit")
+        let map = app.buttons["Show map"]
+        XCTAssertTrue(map.waitForExistence(timeout: 5))
+        map.tap()
+        let hide = app.buttons["Hide map"]
+        XCTAssertTrue(hide.waitForExistence(timeout: 5))
+        hide.tap()
+        app.buttons["Copy address"].tap()
+        XCTAssertTrue(app.alerts["Copy details"].waitForExistence(timeout: 5))
+        app.alerts.buttons["Close"].tap()
         let privacy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "App privacy")).firstMatch
         for _ in 0..<5 {
             if privacy.isHittable { break }
