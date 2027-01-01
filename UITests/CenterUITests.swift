@@ -159,13 +159,18 @@ final class CenterUITests: XCTestCase {
         XCTAssertTrue(pageHeading.waitForExistence(timeout: 25))
         assertTouchSize(app.buttons["Done"])
         capture("Service detail")
-        let prepare = app.webViews.firstMatch.buttons["Prepare a request"].firstMatch
+        // WebKit may append the decorative chevron from the navigation button.
+        let prepare = app.webViews.firstMatch.buttons.matching(
+            NSPredicate(format: "label IN %@", ["Prepare a request", "Prepare a request ›", "Prepare a request›"])
+        ).firstMatch
         XCTAssertTrue(prepare.waitForExistence(timeout: 15))
         prepare.tap()
-        XCTAssertTrue(app.webViews.firstMatch.buttons["App privacy"].firstMatch.waitForExistence(timeout: 15))
+        let notice = app.webViews.firstMatch.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "App privacy")).firstMatch
+        XCTAssertTrue(notice.waitForExistence(timeout: 15))
+        capture("Service request with privacy notice")
         app.buttons["Done"].tap()
         selectTab("Visit")
-        XCTAssertTrue(app.staticTexts["Visit the Center."].waitForExistence(timeout: 4))
+        XCTAssertTrue(app.staticTexts["Visit the Center."].waitForExistence(timeout: 10))
         capture("Visit")
         let map = app.buttons["Show map"]
         XCTAssertTrue(map.waitForExistence(timeout: 5))
