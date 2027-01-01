@@ -2,13 +2,19 @@ name: iOS App Store Upload
 
 on:
   workflow_dispatch:
+    inputs:
+      archive_only:
+        description: 'Build and check the signed IPA without uploading to Apple'
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
 
 jobs:
   archive-and-upload:
     runs-on: macos-26-intel
     env:
-      APPLE_ID: ${{ secrets.APPLE_ID }}
-      APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
       BUNDLE_ID: com.partner-auto-5118.imamalicenter
       DEVELOPMENT_TEAM: 4WBMSZSUZ5
     steps:
@@ -116,19 +122,31 @@ jobs:
             -exportOptionsPlist "$export_options" \
             -exportPath "$RUNNER_TEMP/export"
 
-      - name: Upload to App Store Connect with Transporter
+      - name: Check the exported IPA
         shell: bash
         run: |
           set -euo pipefail
           ipa_path="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
           test -n "$ipa_path"
           python3 Tools/review_check.py "$ipa_path"
+          shasum -a 256 "$ipa_path"
+          echo "IPA_PATH=$ipa_path" >> "$GITHUB_ENV"
+
+      - name: Upload to App Store Connect with Transporter
+        if: ${{ github.event.inputs.archive_only == 'false' }}
+        env:
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_APP_SPECIFIC_PASSWORD: ${{ secrets.APPLE_APP_SPECIFIC_PASSWORD }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          ipa_path="$IPA_PATH"
           xcrun altool --upload-app -f "$ipa_path" -t ios -u "$APPLE_ID" -p "$APPLE_APP_SPECIFIC_PASSWORD"
 
       - name: Preserve the signed IPA
-        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: imam-ali-center-ipa
           path: ${{ runner.temp }}/export/*.ipa
-          if-no-files-found: ignore
+          retention-days: 3
+          if-no-files-found: error
