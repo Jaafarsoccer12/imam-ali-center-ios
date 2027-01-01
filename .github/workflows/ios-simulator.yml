@@ -62,7 +62,14 @@ jobs:
           xcodebuild -project ImamAliCenter.xcodeproj -scheme ImamAliCenter \
             -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath DerivedData -parallel-testing-enabled NO \
-            -resultBundlePath ReviewTests.xcresult CODE_SIGNING_ALLOWED=NO test-without-building
+            -resultBundlePath ReviewTests.xcresult CODE_SIGNING_ALLOWED=NO test-without-building 2>&1 | tee review-tests.log
+
+      - name: Record simulator checks
+        if: always()
+        run: |
+          if [[ -f review-tests.log ]]; then
+            grep -E 'Calendar editor ready:|Test Case .+ (passed|failed) \(|Executed [0-9]+ tests, with|CenterUITests.swift:[0-9]+: error:' review-tests.log >> "$GITHUB_STEP_SUMMARY" || true
+          fi
 
       - name: Upload test results
         if: always()

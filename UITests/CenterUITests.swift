@@ -127,8 +127,14 @@ final class CenterUITests: XCTestCase {
         let event = app.buttons.matching(NSPredicate(format:"label BEGINSWITH %@ AND label ENDSWITH %@", "Add ", " to calendar")).firstMatch
         XCTAssertTrue(event.waitForExistence(timeout: 5))
         event.tap()
+        // EventKit runs the editor in another process. On a cold simulator its
+        // sheet can be visible long before the controls enter the AX hierarchy.
         let cancel = app.buttons["Cancel"].firstMatch
-        XCTAssertTrue(cancel.waitForExistence(timeout: 30), "The system calendar editor should let the visitor review or cancel the event.")
+        let start = Date()
+        let ready = cancel.waitForExistence(timeout: 90)
+        print("Calendar editor ready: \(ready) after \(Date().timeIntervalSince(start)) seconds")
+        XCTAssertTrue(ready, "The system calendar editor should let the visitor review or cancel the event.")
+        XCTAssertTrue(cancel.isHittable)
         // EventKit calls this "Done" on iOS 26 and "Add" on older systems.
         let save = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "add-button", "Add")).firstMatch
         XCTAssertTrue(save.waitForExistence(timeout: 6))
