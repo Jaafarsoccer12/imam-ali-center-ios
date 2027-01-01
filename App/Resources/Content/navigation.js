@@ -79,7 +79,7 @@ const groups = [
   [
     'About the Center',
     'Landmark',
-    ['about', 'our-scholars', 'app-privacy', 'privacy-policy', 'terms', 'cookie-policy', 'refund-policy'],
+    ['about', 'our-scholars', 'app-privacy'],
   ],
 ];
 const names = {
@@ -90,7 +90,6 @@ const names = {
   wisdom: 'Daily wisdom',
   'hall-rental': 'Hall rental form',
   'guide-academy': 'Guide Academy',
-  'privacy-policy': 'Website privacy policy',
   gallery: 'Photo gallery',
   contact: 'Contact the Center',
   events: 'Weekly gatherings',

@@ -90,6 +90,7 @@ function article($, root, key) {
       .remove();
   root.find('.interior-hero h1 br, h2 br').replaceWith(' ');
   root.find('form').attr('autocomplete', 'off');
+  root.find('form input[type="checkbox"]').removeAttr('checked');
   function render(n) {
     if (n.type === 'text') {
       let text = n.data.replace(/\s+/g, ' ');
@@ -98,6 +99,12 @@ function article($, root, key) {
       return escape(text);
     }
     if (n.type !== 'tag') return '';
+    // The service records privacy acknowledgement separately from newsletter opt-in.
+    // Use the app's actual disclosure, independent of the website's checkout policies.
+    if (n.name === 'label' && $(n).hasClass('iac-policy-consent'))
+      return '<button type="button" class="ref" data-go="app-privacy">Read the app privacy policy</button>' +
+        '<label class="iac-policy-consent"><input type="checkbox" name="policyConsent" required>' +
+        '<span>I have read the app privacy policy and agree that IAC may use my information to handle this request.</span></label>';
     const body = n.children.map(render).join('');
     const { name: tag, attribs: a } = n;
     if (tag === 'img')
@@ -192,6 +199,7 @@ const meetings = home('.schedule-card')
 const gallery = [];
 for (const file of JSON.parse(read('pages.json')).filter((f) => f !== 'home.html')) {
   const key = file.slice(0, -5);
+  if (policyName.test(key)) continue;
   const $ = load(read(file));
   const main = $('main');
   const title = clean(main.find('nav span').last().text()) || clean($('title').text().split('|')[0]);
@@ -208,7 +216,7 @@ for (const file of JSON.parse(read('pages.json')).filter((f) => f !== 'home.html
   if (!title || main.length !== 1) throw Error('Unexpected page ' + key);
   pages[key] = {
     title: key === 'hall-rental' ? 'Hall rental request' : title,
-    photo: photo && !policyName.test(key) ? asset(photo) : null,
+    photo: photo ? asset(photo) : null,
     html: article($, main, key),
   };
 }
@@ -255,7 +263,7 @@ const data = { pages, meetings, slides, shorts, wisdom, gallery, questionnaire, 
 const bundle = JSON.stringify(data, null, 2);
 if (/\.ir\b|Tehran|Iran|<script|<iframe|javascript:|square\.site|type=\\"file\\"/i.test(bundle))
   throw Error('Unexpected remote or excluded content');
-if (!meetings.length || !gallery.length || Object.keys(pages).length < 45)
+if (!meetings.length || !gallery.length || Object.keys(pages).length < 41)
   throw Error('Incomplete snapshot');
 fs.writeFileSync(out + 'library.js', 'const library = ' + bundle + ';\n');
 fs.copyFileSync('App/Assets.xcassets/iac-mark.imageset/iac-mark.png', out + 'mark.png');

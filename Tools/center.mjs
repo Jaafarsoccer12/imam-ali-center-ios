@@ -49,6 +49,7 @@ async function contact(action,p,request){
       options={method:'POST',body}
     }else options={method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)}
   }
+  if(options.method==='POST')options.headers={...options.headers,Origin:new URL(url).origin}
   const r=await request(url,{...options,signal:AbortSignal.timeout(25000),redirect:'error',cache:'no-store'})
   if(!r.headers.get('content-type')?.includes('application/json'))throw fail(503,'The Center could not confirm the request. Please check with IAC.')
   const data=await r.json()
@@ -57,8 +58,9 @@ async function contact(action,p,request){
     if(!data.id||!/^data:image\/(png|jpeg|bmp|webp);base64,/i.test(data.image)||data.image.length>900000)throw fail(502,'Verification is temporarily unavailable.')
     return {id:data.id,image:data.image}
   }
-  if(!data.delivery&&!data.id&&data.success!==true&&data.ok!==true&&!data.requestId)throw fail(502,'No confirmation received. Please check with IAC before trying again.')
-  return {received:true}
+  if(data.received!==true||!['email','inbox'].includes(data.delivery)||typeof data.reference!=='string'||
+    !data.reference.trim()||data.reference.length>64)throw fail(502,'No confirmation received. Please check with IAC before trying again.')
+  return {received:true,reference:data.reference}
 }
 export function createCenterAPI(request=fetch){
   return async function centerAPI(req,res,next){

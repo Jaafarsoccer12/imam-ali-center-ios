@@ -370,18 +370,18 @@ function appPrivacy() {
     '<h2>On your device</h2><p>Articles and photos are bundled with the app. Prayer times use fixed Springfield coordinates. The iOS app caches the weekly schedule. Saving an event uses Apple’s calendar editor and shares no calendar entries with IAC.</p>' +
     '<p>Form drafts stay in memory while you navigate. Closing the reader or reloading clears them. Copying text places it on your clipboard.</p>' +
     '<h2>Requests and email</h2><p>Requesting a verification code connects to IAC without sending your draft. Choosing Send to IAC shares your reviewed answers, verification and consent choices with imamalicenter.org. Your name, email and phone number are linked to your request, including any personal, family or religious details you choose to provide. Share someone else’s information only with their permission.</p>' +
-    '<p>IAC and its hosting and delivery providers use this information to respond and administer services. If you opt in, IAC also uses your email for news and program updates. You can unsubscribe at any time. Arrange payments and document delivery directly with IAC. The app does not process payments or accept file uploads.</p>' +
+    '<p>IAC records the time of consent and your email preference. Cloudflare hosts the forms. Requests reach the Center by email or its restricted inbox so staff can respond and arrange services. If you opt in, IAC also uses your email for news and program updates. You can unsubscribe at any time. The app does not process payments or accept file uploads.</p>' +
+    '<p>To limit spam, the service counts requests by hour using a hash of your IP address, kept separately from form answers. Verification codes expire after five minutes.</p>' +
     '<h2>Online features</h2><p>The iOS app requests the public schedule from IAC. Choosing Show map requests a map of the Center from Apple Maps. These connections expose ordinary network information such as your IP address. IAC uses unlinked interaction data for app functionality.</p>' +
     (nativeReader
       ? '<p>Copying a video or website address does not load that service. If you use it elsewhere, the provider’s own privacy policy applies.</p>'
       : '<p>Playing a video in the browser preview connects to YouTube and shares network and device information. The separate Windows dashboard requests Springfield prayer times through its local server.</p>') +
-    '<h2>Privacy requests</h2><p>IAC retains correspondence and service records for as long as reasonably needed to handle your request and meet recordkeeping and legal obligations. Children should involve a parent or guardian before sharing information. For access, corrections, deletion or unsubscribe requests, contact the Center.</p>' +
+    '<h2>Privacy requests</h2><p>IAC retains correspondence and service records for as long as reasonably needed to handle your request and meet recordkeeping and legal obligations. A parent or guardian should submit inquiries for children. To withdraw consent, unsubscribe, request a copy or correction, or request deletion, contact the Center.</p>' +
     copyButton('iacdmv@gmail.com', 'Copy privacy email · iacdmv@gmail.com') +
     copyButton(phone, 'Copy ' + phone) +
     '<p>' +
     address +
-    '</p>' +
-    links(['privacy-policy', 'terms', 'cookie-policy', 'refund-policy'])
+    '</p>'
   );
 }
 function detailPage(key) {
@@ -534,9 +534,11 @@ function offerDelivery(form, box) {
         action: payload.service ? 'service' : 'inquiry',
         payload,
       });
-      if (!response.received) throw Error('The Center did not confirm receipt.');
+      if (response?.received !== true || typeof response.reference !== 'string' || !response.reference.trim())
+        throw Error('No confirmation received. Check with the Center before trying again.');
       form.innerHTML =
-        '<p class="draft-note" role="status"><strong>Received by IAC</strong>The Center received your information. For service requests, wait for confirmation of any arrangements.</p>';
+        '<p class="draft-note" role="status"><strong>Received by IAC</strong>Reference ' +
+        esc(response.reference) + '. For service requests, wait for confirmation of any arrangements.</p>';
       form.scrollIntoView({ block: 'start' });
     } catch (e) {
       frozen.forEach((el) => (el.disabled = false));
@@ -594,7 +596,9 @@ function chooseService(form, params) {
       }
       fields.innerHTML = config.questions
         .map((q) => {
-          const name = ' name="' + esc(q.name) + '"' + (q.required ? ' required' : '');
+          const name = ' name="' + esc(q.name) + '"' + (q.required ? ' required' : '') +
+            ' maxlength="' + Number(q.max || 254) + '"' +
+            (q.type === 'number' ? ' min="' + Number(q.min) + '" max="' + Number(q.maxValue) + '"' : '');
           const field =
             q.type === 'select'
               ? '<select' + name + '>' + opts(q.options) + '</select>'
@@ -692,6 +696,15 @@ function draft(form, params) {
   });
 }
 function reviewDraft(form) {
+  const { eventFirstDay, eventLastDay, eventStartTime, eventEndTime, attendees, topic } = form.elements;
+  if (eventEndTime && !eventEndTime.disabled) {
+    const reversed = eventFirstDay.value && eventLastDay.value && (eventLastDay.value < eventFirstDay.value ||
+      (eventFirstDay.value === eventLastDay.value && eventStartTime.value && eventEndTime.value &&
+        eventEndTime.value <= eventStartTime.value));
+    eventEndTime.setCustomValidity(reversed ? 'The event must end after it starts.' : '');
+    attendees.setCustomValidity(topic.value === 'Small Hall' && Number(attendees.value) > 50
+      ? 'Small Hall seats 50 people. Choose Ghadeer Hall for a larger event.' : '');
+  }
   if (form.dataset.mode === 'live' && !form.reportValidity()) return;
   const content = [titleOf(current.key)];
   for (const field of form.elements) {
@@ -706,7 +719,7 @@ function reviewDraft(form) {
     if (label) $$('input,select,textarea,button', label).forEach((el) => el.remove());
     const key = label?.textContent.trim().replace(/\s*\*$/, '') || field.name;
     if (field.name === 'policyConsent') {
-      content.push('Center policies accepted');
+      content.push('App privacy policy acknowledged');
       continue;
     }
     if (field.name === 'marketingConsent') {

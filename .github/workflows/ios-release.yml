@@ -122,7 +122,7 @@ jobs:
             -exportOptionsPlist "$export_options" \
             -exportPath "$RUNNER_TEMP/export"
 
-      - name: Check the exported IPA
+      - name: Check exported IPA, app privacy disclosures and form consent
         shell: bash
         run: |
           set -euo pipefail
@@ -131,20 +131,6 @@ jobs:
           python3 Tools/review_check.py "$ipa_path"
           shasum -a 256 "$ipa_path"
           echo "IPA_PATH=$ipa_path" >> "$GITHUB_ENV"
-
-      - name: Check the policies linked from the consent checkbox
-        if: ${{ github.event.inputs.archive_only == 'false' }}
-        run: |
-          python3 - "$IPA_PATH" <<'PY'
-          import json, re, sys, zipfile
-          with zipfile.ZipFile(sys.argv[1]) as package:
-              bundle = package.read('Payload/ImamAliCenter.app/Content/library.js').decode().strip()
-          pages = json.loads(bundle.removeprefix('const library = ').removesuffix(';'))['pages']
-          for key in ('privacy-policy', 'terms', 'cookie-policy', 'refund-policy'):
-              html = pages.get(key, {}).get('html', '')
-              if not html.strip() or re.search(r'policy-review-note|draft for IAC review|draft prepared', html, re.I):
-                  sys.exit(f'Cannot request consent to missing or draft terms. Check the IAC-approved copy of {key}.')
-          PY
 
       - name: Upload to App Store Connect with Transporter
         if: ${{ github.event.inputs.archive_only == 'false' }}

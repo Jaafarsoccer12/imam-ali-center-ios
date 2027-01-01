@@ -72,7 +72,7 @@ function givingPage() {
     link('staff/#volunteer', 'Volunteer', 'Users') +
     link('membership', 'Become a member', 'HeartHandshake') +
     link('sponsorship/#inquiry', 'Sponsor a program', 'CalendarDays') +
-    link('refund-policy', 'Refunds & cancellations') +
+    link('contact', 'Ask about refunds and cancellations') +
     link('app-privacy', 'App privacy')
   );
 }

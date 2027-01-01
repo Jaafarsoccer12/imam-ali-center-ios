@@ -80,11 +80,7 @@ private struct DirectoryGroup: Identifiable {
             .init("Staff & volunteers", "/staff/", "get involved team people"),
             .init("Our scholars", "/our-scholars/", "sheikh imam teachers leadership"),
             .init("Daily wisdom", "/wisdom/", "sayings"),
-            .init("App privacy", "/app-privacy/", "privacy data retention deletion"),
-            .init("Website privacy policy", "/privacy-policy/"),
-            .init("Terms & conditions", "/terms/"),
-            .init("Cookie policy", "/cookie-policy/"),
-            .init("Refund & cancellation policy", "/refund-policy/")
+            .init("App privacy", "/app-privacy/", "privacy policy data retention consent deletion")
         ])
     ]
 }

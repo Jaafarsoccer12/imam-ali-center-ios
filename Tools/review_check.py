@@ -20,7 +20,7 @@ PROHIBITED = re.compile(
     rb'FirebaseAnalytics|GoogleMobileAds|FBSDKCoreKit|AppsFlyerLib|adjust\.com|'
     rb'imam-ali-center\.square\.site', re.I)
 TYPES = {'ProductInteraction', 'Name', 'EmailAddress', 'PhoneNumber',
-         'CustomerSupport', 'OtherUserContent', 'SensitiveInfo'}
+         'CustomerSupport', 'OtherUserContent', 'SensitiveInfo', 'OtherDataTypes'}
 
 
 def require(condition, reason):
@@ -39,7 +39,8 @@ def check_manifest(data):
         name = entry[DATA]
         expected = {FUNCTION, MARKETING} if name == DATA + 'EmailAddress' else {FUNCTION}
         require(entry[DATA + 'Tracking'] is False, name + ' marked as tracking')
-        require(entry[DATA + 'Linked'] is (name != DATA + 'ProductInteraction'), name + ' linkage mismatch')
+        unlinked = {DATA + 'ProductInteraction', DATA + 'OtherDataTypes'}
+        require(entry[DATA + 'Linked'] is (name not in unlinked), name + ' linkage mismatch')
         require(set(entry[DATA + 'Purposes']) == expected, name + ' purposes mismatch')
     require(any(d.get('NSPrivacyAccessedAPIType') == 'NSPrivacyAccessedAPICategoryUserDefaults'
                 and 'CA92.1' in d.get('NSPrivacyAccessedAPITypeReasons', [])
@@ -82,7 +83,25 @@ def check(files, source=False, simulator=False):
     for item in edition['slides']:
         require('Content/' + item['image'].lstrip('/') in files, 'missing ' + item['image'])
     require(b'form-action \'none\'' in files['Content/index.html'], 'unrestricted web form')
-    require(b'app-privacy' in files['Content/app.js'], 'missing reader privacy page')
+    reader = files['Content/app.js']
+    require(all(word in reader for word in (b'app-privacy', b'withdraw consent', b'deletion',
+            b'iacdmv@gmail.com', b'Cloudflare', b'hash of your IP')), 'incomplete reader privacy notice')
+    library = files['Content/library.js'].decode().strip()
+    pages = json.loads(library.removeprefix('const library = ').removesuffix(';'))['pages']
+    require(not {'privacy-policy', 'terms', 'cookie-policy', 'refund-policy'}.intersection(pages)
+            and not re.search(r'policy-review-note|draft for IAC review|draft prepared', library, re.I),
+            'website drafts must stay out of the app')
+    forms = re.findall(r'<form\b.*?</form>', ''.join(p['html'] for p in pages.values()), re.S)
+    require(len(forms) >= 10, 'missing inquiry or service form')
+    for form in forms:
+        require('data-go="app-privacy"' in form and 'I have read the app privacy policy' in form,
+                'form must link to app privacy')
+        for name in ('policyConsent', 'marketingConsent'):
+            inputs = re.findall(r'<input [^>]*name="' + name + r'"[^>]*>', form)
+            require(len(inputs) == 1 and 'type="checkbox"' in inputs[0] and 'checked' not in inputs[0],
+                    'missing or preselected ' + name)
+            required = name == 'policyConsent' or 'data-public-inquiry="newsletter"' in form
+            require(('required' in inputs[0]) == required, 'incorrect requirement for ' + name)
     print(f'Checked {len(names)} files and {len(TYPES)} data types. Public App Privacy must be verified separately.')
 
 
@@ -92,6 +111,8 @@ def main():
                  for p in SOURCE.rglob('*') if p.is_file()}
         files['project.pbxproj'] = (ROOT / 'ImamAliCenter.xcodeproj/project.pbxproj').read_bytes()
         require(b'visitRow("App privacy"' in files['ExploreVisit.swift'], 'missing privacy route on Visit')
+        require(b'setValue("https://imamalicenter.org", forHTTPHeaderField: "Origin")'
+                in files['DetailReader.swift'], 'missing first-party form origin')
         check(files, source=True)
         return
     target = Path(sys.argv[1])

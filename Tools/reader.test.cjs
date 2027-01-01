@@ -25,7 +25,7 @@ function reader(t, page) {
   window.webkit = { messageHandlers: { centerForms: { async postMessage(message) {
     calls.push(message);
     if (message.action === 'verify') return { id: 'test-only', image: 'data:image/png;base64,AA==' };
-    return { received: true };
+    return { received: true, reference: message.payload.id.slice(0, 8).toUpperCase() };
   } } } };
   for (const script of scripts) script.runInContext(dom.getInternalVMContext());
   t.after(() => assert.deepEqual(errors, []));
@@ -78,6 +78,8 @@ test('IAC requests require review and verification before sending, with a mocked
     const review = form.querySelector('[data-action=review]');
     assert.equal(form.dataset.mode, 'live', page);
     assert.ok(form.querySelector('[data-go="app-privacy"]'), page);
+    assert.equal(form.elements.policyConsent.checked, false);
+    assert.equal(form.elements.policyConsent.required, true);
     assert.equal(form.elements.marketingConsent.checked, false);
     const service = new URLSearchParams(page.split('?')[1] || '').get('service');
     if (service) assert.equal(form.elements.service.value, service);
@@ -90,12 +92,19 @@ test('IAC requests require review and verification before sending, with a mocked
       if (!el.required || el.disabled || el.name === 'policyConsent') continue;
       if (el.type === 'checkbox' || el.type === 'radio') el.checked = true;
       else if (!el.value) el.value = ({
-        date: '2030-01-10', time: '12:00', email: 'test@example.org', tel: '7035550123', number: '20',
+        date: '2030-01-10', time: el.name === 'eventEndTime' ? '14:00' : '12:00',
+        email: 'test@example.org', tel: '7035550123', number: '20',
       })[el.type] || 'Example request';
     }
     review.click();
     assert.equal(form.querySelector('.verify'), null, page);
     form.elements.policyConsent.checked = true;
+    if (form.elements.eventEndTime) {
+      form.elements.eventEndTime.value = '11:30';
+      review.click();
+      assert.equal(form.querySelector('.verify'), null, page);
+      form.elements.eventEndTime.value = '14:00';
+    }
     review.click();
     const verify = form.querySelector('.verify button');
     assert.ok(verify, page + ' failed review: ' + [...form.querySelectorAll(':invalid')].map(e => e.name));
@@ -116,6 +125,9 @@ test('IAC requests require review and verification before sending, with a mocked
     assert.equal(calls[1].payload.policyConsent, true);
     assert.equal(calls[1].payload.marketingConsent, page === 'newsletter');
     assert.match(form.textContent, /Received by IAC/);
+    assert.ok(form.textContent.includes(calls[1].payload.id.slice(0, 8).toUpperCase()));
+    if (process.env.IAC_WORKER) await require('./worker-fixture.cjs')(page, calls[1], process.env.IAC_WORKER);
   }
   t.diagnostic(cases.length + ' request paths, no network or real submissions');
+  if (process.env.IAC_WORKER) t.diagnostic(cases.length + ' inbox records confirmed in isolated SQLite');
 });

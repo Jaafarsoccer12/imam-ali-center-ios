@@ -159,16 +159,13 @@ private final class CenterForms: NSObject, WKScriptMessageHandlerWithReply {
                     else { throw URLError(.cannotParseResponse) }
                     replyHandler(["image": image, "id": id], nil)
                 } else {
-                    // An empty 2xx response is not a receipt. Do not report a successful request.
-                    let hasReceipt = ["id", "requestId", "delivery"].contains { key in
-                        guard let value = result[key], !(value is NSNull) else { return false }
-                        if let string = value as? String { return !string.isEmpty }
-                        if let flag = value as? Bool { return flag }
-                        return value is [String: Any] || value is NSNumber
-                    }
-                    guard hasReceipt || result["ok"] as? Bool == true || result["success"] as? Bool == true
+                    guard result["received"] as? Bool == true,
+                          let delivery = result["delivery"] as? String, ["inbox", "email"].contains(delivery),
+                          let reference = result["reference"] as? String,
+                          !reference.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                          reference.count <= 64
                     else { throw URLError(.badServerResponse) }
-                    replyHandler(["received": true], nil)
+                    replyHandler(["received": true, "reference": reference], nil)
                 }
             } catch {
                 replyHandler(nil, action == "verify" ? "Verification is unavailable. Check your connection." :
@@ -182,6 +179,8 @@ private final class CenterForms: NSObject, WKScriptMessageHandlerWithReply {
         if action == "verify" { return URLRequest(url: base.appendingPathComponent("captcha")) }
         guard ["inquiry", "service"].contains(action),
               let payload = body["payload"] as? [String: Any],
+              let requestID = payload["id"] as? String, UUID(uuidString: requestID) != nil,
+              payload["marketingConsent"] is Bool,
               payload["policyConsent"] as? Bool == true,
               payload["checkout"] == nil,
               let code = payload["captchaAnswer"] as? String, code.count == 5,
@@ -200,6 +199,7 @@ private final class CenterForms: NSObject, WKScriptMessageHandlerWithReply {
         }
         var request = URLRequest(url: base.appendingPathComponent(service ? "service-requests" : "public-inquiries"))
         request.httpMethod = "POST"
+        request.setValue("https://imamalicenter.org", forHTTPHeaderField: "Origin")
         if service && payload["extras"] == nil {
             // Match the Center’s questionnaire format, without file attachments.
             let boundary = "IAC-" + UUID().uuidString
