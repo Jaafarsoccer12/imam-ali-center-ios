@@ -1,35 +1,31 @@
-# Imam Ali Center iOS App Privacy Policy
+# Imam Ali Center iOS privacy policy
 
-Effective date: November 21, 2026
+For Imam Ali Center on iOS, version 1.0.4. Updated January 1, 2027.
 
-Imam Ali Center operates this public community information app. Contact us at iacdmv@gmail.com, (571) 444-3578, or 7900 Backlick Road, Springfield, VA 22150 with privacy questions or requests.
+## Using the app
 
-## App features and information on your device
+You can read articles and view photos without an account. The app calculates prayer times and calendar dates on your device for Springfield, Virginia. It does not request access to your location, contacts, microphone, camera or photo library. When you add an event, Apple’s calendar editor lets you review it and choose whether to save it. IAC does not read your calendar.
 
-The app does not require an account. Its native screens do not contain advertising or analytics SDKs and do not request your contacts, camera, microphone, photo library, or GPS location. Prayer times are calculated on your device for fixed Springfield, Virginia coordinates; the app does not send those coordinates to a prayer-time service. The weekly schedule and selected reading pages are cached on your device. Removing the app removes these local app copies through the operating system.
+The app saves the weekly schedule on your device for offline use. Removing the app removes its local cache. A form draft stays in memory while you navigate the reader. Closing the reader clears the draft. Copying an address or link places it on your device clipboard.
 
-Adding a gathering to your calendar opens Apple's event editor, where you review the event and choose whether to save it. The app does not upload your calendar contents to Imam Ali Center.
+## Online services
 
-## Network requests and website content
+The app requests the public schedule from imamalicenter.org. Choosing Show map on the Visit screen loads a map of the Center from Apple Maps. These connections expose ordinary network information, such as your IP address, to the service providing the response. IAC uses unlinked product interaction information for app functionality. IAC does not use your activity to track you across other companies’ apps or websites, sell your data, or share it with data brokers.
 
-The app requests the current weekly schedule and live reading pages from imamalicenter.org. Those requests expose ordinary connection information, such as an IP address, to the Center's hosting provider. Prayer times are calculated locally and are not sent to a prayer-time provider.
+The reader displays content packaged with the app. Copying a media or website link does not connect to the provider. A service you choose to visit separately has its own privacy practices.
 
-Live information pages can load the Center website inside the app using temporary, nonpersistent website storage. Before loading a live page, the embedded reader blocks Google Analytics, Google Tag Manager, Cloudflare Web Analytics beacons, and known advertising-network domains. If the filter cannot initialize, the app uses a saved copy or shows the page as unavailable. The app does not use its Product Interaction data to track people across other companies' apps or websites or share it with data brokers. These reader protections do not apply to websites opened in Safari or another external service. The Center website uses Google Analytics and Cloudflare services and may load YouTube media and Google Maps; those services may process usage information, online identifiers, browser or device information, and connection logs under their own policies.
+## What you choose to share
 
-Apple Maps and other services opened by your actions are subject to those services' privacy policies. Social media, video, linked organizations, and donation providers also operate their own services. Review the relevant provider's policy before sharing information with it.
+Requesting a verification code contacts IAC’s server without transmitting your draft. When you select Send to IAC, the Center receives your reviewed fields, request identifier, verification information and consent choices. Depending on the form, this can include your name, phone number, email, message, program or event information, and sensitive family or religious details. The Center can connect these details to your request.
 
-## Information you choose to send
+Only provide another person’s details with permission. Avoid medical records, identification documents and bank or payment details. Contact IAC directly to arrange delivery of documents. The app does not accept file uploads, take donations or process payments.
 
-If you contact the Center, sign up for updates, or request a service, you may provide contact details, correspondence, or other information needed for that request. Contact forms that prepare an email allow you to review and send it through your email app. Donation and membership checkout opens in your system browser and is handled by Square; the native app does not accept payments or store card details.
+Cloudflare hosts IAC’s forms. IAC receives submissions through email or a restricted inbox. IAC records the time of your consent and your email preference. IAC and its hosting and email providers process information to verify requests, respond, administer services, maintain necessary records and meet legal obligations. If you opt in to program updates, IAC uses your email address for news and announcements. You can unsubscribe at any time. You can use the other features without subscribing.
 
-We use information you provide to respond to your requests, administer the services or updates you request, maintain necessary organizational records, and meet applicable obligations. We share information with service providers involved in those purposes or when required by law. Sensitive personal matters should be discussed directly with the Center rather than entered into an unrelated public website or social media service.
+To prevent spam, the service uses a hash of your IP address to count requests by hour. Those counters are stored separately from your form answers. Verification codes expire after five minutes.
 
-## Retention and privacy requests
+## Retention, consent and requests
 
-The Center retains correspondence and service records only as long as reasonably needed to handle the request, administer the related service, maintain required records, or meet applicable obligations. Provider logs and analytics data follow the relevant provider's retention settings and policies. Contact iacdmv@gmail.com to request access, correction, or deletion of information you have sent to the Center, or to stop receiving optional updates. Some records may need to be retained for legal or operational obligations.
+IAC keeps correspondence and service records only as long as reasonably necessary for your request, related services and required recordkeeping. Some records may need to be retained for legal or operational obligations. A parent or guardian should submit inquiries for children. Contact IAC if you believe a child’s details were submitted improperly.
 
-## Children and changes
-
-The app provides public community information. Children should involve a parent or guardian before sending personal information or using external services. If you believe a child has provided personal information improperly, contact the Center so it can review the request.
-
-We may update this policy as the app or services change. The effective date above identifies the current version.
+To ask about your information, withdraw consent, unsubscribe, or request access, corrections or deletion, email [iacdmv@gmail.com](mailto:iacdmv@gmail.com), call (571) 444-3578, or write to Imam Ali Center, 7900 Backlick Road, Springfield, VA 22150.
