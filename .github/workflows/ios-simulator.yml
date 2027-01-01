@@ -2,12 +2,20 @@ name: iOS Simulator Build
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'review/1.0.4-build15']
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    runs-on: macos-26-intel
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        family: [iPhone, iPad]
 
     steps:
       - name: Check out source
@@ -15,14 +23,23 @@ jobs:
 
       - name: Build and test on an available iOS Simulator
         shell: bash
+        env:
+          FAMILY: ${{ matrix.family }}
         run: |
           set -euo pipefail
-          device_id="$(xcrun simctl list devices available | sed -nE 's/.*iPhone.*\(([0-9A-F-]{36})\).*/\1/p' | head -n 1)"
-          if [[ -z "${device_id}" ]]; then
-            echo "No available iPhone simulator was found."
-            xcrun simctl list devices available
-            exit 1
-          fi
+          xcodebuild -version
+          xcrun simctl list -j > inventory.json
+          device_id="$(python3 - <<'PY'
+          import json, os, subprocess
+          inventory = json.load(open("inventory.json"))
+          runtime = max((r for r in inventory['runtimes'] if r['isAvailable'] and '.iOS-' in r['identifier']),
+                        key=lambda r: tuple(map(int, r['version'].split('.'))))
+          model = 'iPad Air 11-inch (M3)' if os.environ['FAMILY'] == 'iPad' else 'iPhone 16 Pro'
+          kind = next(t['identifier'] for t in inventory['devicetypes'] if t['name'] == model)
+          print(subprocess.check_output(['xcrun','simctl','create','IAC Review',kind,runtime['identifier']], text=True).strip())
+          PY
+          )"
+          xcrun simctl bootstatus "$device_id" -b
 
           xcodebuild \
             -project ImamAliCenter.xcodeproj \
@@ -30,12 +47,20 @@ jobs:
             -destination "platform=iOS Simulator,id=${device_id}" \
             -derivedDataPath DerivedData \
             -resultBundlePath TestResults.xcresult \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO \
-            build test
+            build-for-testing
+
+          app_bundle="$PWD/DerivedData/Build/Products/Debug-iphonesimulator/ImamAliCenter.app"
+          python3 Tools/review_check.py "$app_bundle"
+          xcodebuild -project ImamAliCenter.xcodeproj -scheme ImamAliCenter \
+            -destination "platform=iOS Simulator,id=${device_id}" \
+            -derivedDataPath DerivedData -parallel-testing-enabled NO \
+            -resultBundlePath ReviewTests.xcresult CODE_SIGNING_ALLOWED=NO test-without-building
 
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: ios-test-results
-          path: TestResults.xcresult
+          name: ios-test-results-${{ matrix.family }}
+          path: '*.xcresult'

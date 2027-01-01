@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; connect-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'; object-src 'none'"
+    />
+    <title>Imam Ali Center</title>
+    <link rel="icon" href="mark.png" />
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="library.js"></script>
+    <script defer src="time.js"></script>
+    <script defer src="navigation.js"></script>
+    <script defer src="actions.js"></script>
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <div id="device">
+      <div id="screen">
+        <div id="status" aria-hidden="true"><b></b><i></i><span></span></div>
+        <main id="view" tabindex="-1"></main>
+        <nav id="tabs" aria-label="App sections"></nav>
+        <div id="homebar" aria-hidden="true"></div>
+        <div id="toast" role="status" hidden></div>
+        <div id="overlay" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden></div>
+      </div>
+    </div>
+    <div id="sizes" aria-label="Preview size"></div>
+  </body>
+</html>

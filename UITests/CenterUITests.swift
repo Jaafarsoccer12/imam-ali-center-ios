@@ -72,7 +72,7 @@ final class CenterUITests: XCTestCase {
         let photo = app.buttons["feature-photo"]
         XCTAssertTrue(photo.waitForExistence(timeout: 5))
         print("Measured feature photo: \(photo.frame.width) × \(photo.frame.height) pt")
-        XCTAssertGreaterThan(photo.frame.width / app.frame.width, 0.89)
+        XCTAssertGreaterThan(photo.frame.width / min(700, app.frame.width), 0.89)
         XCTAssertGreaterThan(photo.frame.height, 180)
         for button in ["donate", "feature-action", "Previous feature", "Next feature"] {
             assertTouchSize(app.buttons[button])
@@ -143,28 +143,30 @@ final class CenterUITests: XCTestCase {
         let result = app.buttons.matching(NSPredicate(format:"label CONTAINS[c] %@", "Marriage & Nikah")).firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: 3))
         result.tap()
-        XCTAssertTrue(app.buttons["Page options"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["Done"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 5))
         let pageHeading = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format:"label CONTAINS[c] %@", "Marriage")).firstMatch
         XCTAssertTrue(pageHeading.waitForExistence(timeout: 25))
-        assertTouchSize(app.buttons["Page options"])
+        assertTouchSize(app.buttons["Done"])
         capture("Service detail")
-        if !app.staticTexts["Saved copy"].exists {
-            let pageOptions = app.buttons["Page options"]
-            pageOptions.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            app.buttons["Read saved copy"].tap()
-        }
-        XCTAssertTrue(app.staticTexts["Saved copy"].waitForExistence(timeout: 4))
-        XCTAssertTrue(pageHeading.waitForExistence(timeout: 5))
-        if app.buttons["Close"].firstMatch.exists {
-            app.buttons["Close"].firstMatch.tap()
-        } else {
-            let pageOptions = app.buttons["Page options"]
-            pageOptions.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-            app.buttons["Close"].firstMatch.tap()
-        }
+        let prepare = app.webViews.firstMatch.buttons["Prepare a request"].firstMatch
+        XCTAssertTrue(prepare.waitForExistence(timeout: 6))
+        prepare.tap()
+        XCTAssertTrue(app.webViews.firstMatch.buttons["App privacy"].firstMatch.waitForExistence(timeout: 6))
+        app.buttons["Done"].tap()
         selectTab("Visit")
         XCTAssertTrue(app.staticTexts["Visit the Center."].waitForExistence(timeout: 4))
         capture("Visit")
+        let privacy = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "App privacy")).firstMatch
+        for _ in 0..<5 {
+            if privacy.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(privacy.isHittable)
+        privacy.tap()
+        let heading = app.webViews.firstMatch.descendants(matching: .any).matching(NSPredicate(format: "label == %@", "App privacy")).firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 8))
+        capture("App privacy")
+        app.buttons["Done"].tap()
     }
 }

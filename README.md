@@ -2,6 +2,10 @@
 
 This SwiftUI app adapts the [Imam Ali Center website](https://imamalicenter.org/) for iPhone. It targets iOS 17 and later. Use Xcode with an installed iOS Simulator runtime.
 
+## Windows preview
+
+Double-click **Preview-Windows.cmd** with Node.js installed, or run `node Tools/preview.cjs` from this directory. Open [the local preview](http://127.0.0.1:3104/) and choose iPhone, iPad or Full size. This interactive browser preview approximates the SwiftUI tab screens and uses the same packaged detail pages as iOS. Windows forms open in Preview mode. Choose Live form to submit reviewed details after verification. The gift preview is simulated and never accepts payments. The server listens on loopback and relays live form requests to the Center over HTTPS.
+
 ## Preview on a separate iPhone
 
 Double-click **Preview.command** in Finder. The launcher builds and runs the app on **IAC • App Preview**. To see its screen, open Simulator and choose **File → Open Simulator → [iOS version] → IAC • App Preview**. The launcher prints the version and device ID in Terminal.
@@ -14,6 +18,24 @@ Open **ImamAliCenter.xcodeproj**, choose the **ImamAliCenter** scheme, select **
 
 ## Content and connectivity
 
-The native home, directory, contact details and Springfield prayer calculations are bundled. The weekly schedule refreshes from the Center’s homepage and uses the last valid schedule, or the bundled one, when offline. Prayer times are calculated on-device for fixed Springfield coordinates using astronomical parameters (Fajr 17.7°, Maghrib 4.5°, and Isha 14°); the app does not request GPS location or send coordinates to a prayer-time service. The calendar and prayer-times reader pages are bundled snapshots, and links to Iran country-code domains are blocked in the reader. The app also includes read-only copies of the site’s detail pages and selected photos for offline reading. In a detail page, use the ••• menu to read the saved copy. The bundled content reflects the website on November 4, 2026.
+The app keeps the native SwiftUI home screen, programs, directory, visit screen and prayer schedule. The iOS app refreshes weekly gatherings from the Center and keeps the most recent valid schedule for offline use. Prayer times use fixed Springfield coordinates on the device. The preview uses the packaged weekly schedule and matches the Springfield calculations. The calculated Hijri calendar follows the Center’s selected Umm al-Qura calendar. Local announcements determine observances.
 
-An internet connection is needed for current website content, maps, media, inquiry forms and donations. Those actions keep the Center’s published destinations and verification steps. Phone calls, email and directions open through the device’s available apps.
+The reader loads only the packaged entry point, scripts, styles, photos and imported articles. Navigation stays inside the reader. The iOS reader offers copy-only external references and video links and rejects subframe navigation. The Windows preview can play a video after an explicit tap. Giving is inquiry-only on iOS. No card payments, checkout links, uploads or identity documents are accepted. The native visit screen uses Apple Maps.
+
+On iOS the local forms can request a verification challenge and send user-reviewed, consented data directly to IAC. Only the verification, public inquiry and service request routes are available through the native bridge. Redirects are rejected. The Windows preview uses a separate local relay. The preview has no live payment endpoint.
+
+## Refreshing the library
+
+Run these commands from the project root with Node.js 24. The checked-in content requires no npm installation for viewing.
+
+```sh
+npm ci --prefix Tools --ignore-scripts
+node Tools/snapshot.cjs
+node Tools/compile.cjs
+```
+
+Continue to the next command only after the previous one succeeds. The importer reads the published navigation, additional home sections, video identifiers and service questionnaire. It discards remote scripts, navigation, embeds and hidden checkout panels. Add any missing photos to App/Resources/Content/assets before rebuilding. Review changes to contact details, photos, fees, service fields, the fallback weekly schedule and policies against the live site. The fallback schedule, cover rotation and hall estimate are maintained separately.
+
+## Before distributing this local revision
+
+Run `npm test --prefix Tools` and `python3 Tools/review_check.py` before building. Run this check on the resulting .app and exported IPA as well. Test copy controls, calendar, verified inquiries and accessibility on iPhone and iPad. Check the published Product Interaction label in App Store Connect separately. A passing manifest check cannot verify or change the label. Use a staging service or authorized test recipient to confirm delivery. Review the native privacy manifest, the published app policy and the App Store Connect answers against actual form handling, email subscriptions and third-party media practices. The website policy and the app policy serve different purposes. Public policy files for the preceding release have not been deployed or changed by the preview.

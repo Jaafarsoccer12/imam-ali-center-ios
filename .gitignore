@@ -5,3 +5,5 @@ build/
 xcuserdata/
 *.xcuserstate
 *.xcresult/
+
+Tools/node_modules/

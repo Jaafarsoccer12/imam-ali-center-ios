@@ -1,9 +1,10 @@
 import SwiftUI
-import SafariServices
 
 @main
 struct CenterApp: App {
     init() {
+        // Let current versions of iOS choose the tab material and placement.
+        if #available(iOS 26.0, *) { return }
         let tabBar = UITabBarAppearance()
         tabBar.configureWithOpaqueBackground()
         tabBar.backgroundColor = UIColor(CenterInk.paper)
@@ -15,9 +16,9 @@ struct CenterApp: App {
                 .foregroundColor: UIColor(CenterInk.muted),
                 .font: metrics.scaledFont(for: .systemFont(ofSize: 12, weight: .medium), maximumPointSize: 14)
             ]
-            layout.selected.iconColor = UIColor(CenterInk.pine)
+            layout.selected.iconColor = UIColor(CenterInk.accent)
             layout.selected.titleTextAttributes = [
-                .foregroundColor: UIColor(CenterInk.pine),
+                .foregroundColor: UIColor(CenterInk.accent),
                 .font: metrics.scaledFont(for: .systemFont(ofSize: 12, weight: .bold), maximumPointSize: 14)
             ]
         }
@@ -26,17 +27,32 @@ struct CenterApp: App {
     }
 
     var body: some Scene {
-        WindowGroup { CenterShell().preferredColorScheme(.light) }
+        WindowGroup { CenterShell() }
     }
 }
 
 enum CenterInk {
-    static let paper = Color(red: 248/255, green: 246/255, blue: 240/255)
-    static let pine = Color(red: 17/255, green: 63/255, blue: 56/255)
-    static let rust = Color(red: 157/255, green: 67/255, blue: 43/255)
-    static let muted = Color(red: 84/255, green: 99/255, blue: 90/255)
-    static let gold = Color(red: 231/255, green: 198/255, blue: 137/255)
-    static let line = Color(red: 213/255, green: 215/255, blue: 202/255)
+    static let paper = adaptive(light: 0xF1F4FA, dark: 0x0C1526)
+    static let ink = adaptive(light: 0x21324B, dark: 0xE1EAFB)
+    static let muted = adaptive(light: 0x53627A, dark: 0xB2BFD5)
+    static let accent = adaptive(light: 0x223D68, dark: 0xBBD2F4)
+    static let onAccent = adaptive(light: 0xFFFFFF, dark: 0x10213E)
+    static let wash = adaptive(light: 0xE7EDF7, dark: 0x20334F)
+    static let line = adaptive(light: 0xD3DDEB, dark: 0x34445E)
+    static let gold = adaptive(light: 0x896022, dark: 0xE4BF76)
+    static let cover = Color(uiColor: rgb(0x142747))
+
+    private static func adaptive(light: UInt32, dark: UInt32) -> Color {
+        Color(uiColor: UIColor { traits in
+            rgb(traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
+
+    private static func rgb(_ hex: UInt32) -> UIColor {
+        UIColor(red: CGFloat((hex >> 16) & 255) / 255,
+                green: CGFloat((hex >> 8) & 255) / 255,
+                blue: CGFloat(hex & 255) / 255, alpha: 1)
+    }
 }
 
 enum CenterTab: String {
@@ -50,23 +66,12 @@ private struct CenterPage: Identifiable {
 func centerURL(_ path: String) -> URL {
     URL(string: path, relativeTo: URL(string:"https://imamalicenter.org/")!)!.absoluteURL
 }
-private struct ExternalPage: UIViewControllerRepresentable {
-    let url: URL
-    func makeUIViewController(context: Context) -> SFSafariViewController {
-        let controller = SFSafariViewController(url: url)
-        controller.preferredControlTintColor = UIColor(CenterInk.pine)
-        return controller
-    }
-    func updateUIViewController(_ uiViewController: SFSafariViewController, context: Context) {}
-}
 
 struct CenterShell: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var tab = CenterTab.home
     @State private var detail: CenterPage?
-    @State private var external: CenterPage?
     @State private var prayer = false
-    @State private var unavailable = false
-    @Environment(\.openURL) private var systemOpen
     @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         TabView(selection: $tab) {
@@ -81,9 +86,9 @@ struct CenterShell: View {
                 .tabItem { Label("Visit", systemImage: "mappin.and.ellipse") }
         }
         .background(CenterInk.paper)
-        .tint(CenterInk.pine)
-        .sheet(item: $detail) { page in DetailReader(url: page.url).preferredColorScheme(.light) }
-        .sheet(item: $external) { page in ExternalPage(url: page.url).ignoresSafeArea() }
+        .tint(CenterInk.accent)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: tab)
+        .sheet(item: $detail) { page in DetailReader(url: page.url) }
         .sheet(isPresented: $prayer) {
             VStack(spacing: 0) {
                 HStack {
@@ -92,7 +97,7 @@ struct CenterShell: View {
                     Button { prayer = false } label: {
                         Text("Done").font(.body.weight(.semibold))
                             .padding(.horizontal, 15).frame(minHeight: 48)
-                            .background(CenterInk.pine.opacity(0.08), in: Capsule())
+                            .background(CenterInk.accent.opacity(0.08), in: Capsule())
                     }.buttonStyle(.plain)
                 }.padding(.horizontal, 18).padding(.vertical, 5)
                 Divider()
@@ -100,20 +105,14 @@ struct CenterShell: View {
                     prayer = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { route(url) }
                 }
-            }.foregroundStyle(CenterInk.pine).background(CenterInk.paper)
+            }.foregroundStyle(CenterInk.ink).background(CenterInk.paper)
                 .presentationDragIndicator(.visible).padding(.top, 10).presentationBackground(CenterInk.paper)
         }
-        .alert("This action isn’t available on this device.", isPresented: $unavailable) { Button("OK") {} }
     }
     private func route(_ url: URL) {
         let host = url.host?.lowercased()
         if host == "imamalicenter.org" || host == "www.imamalicenter.org" {
             let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-            if path == "donate" || (path.isEmpty && url.fragment == "donate") {
-                // Donations must complete outside the app in the system browser.
-                systemOpen(url) { if !$0 { unavailable = true } }
-                return
-            }
             switch (path, url.fragment ?? "") {
             case ("prayer-times", ""), ("", "prayer-times"): prayer = true
             case ("", "programs"): tab = .programs
@@ -121,14 +120,6 @@ struct CenterShell: View {
             case ("", ""), ("", "home"): tab = .home
             default: detail = CenterPage(url: url)
             }
-        } else if host == "imam-ali-center.square.site" {
-            systemOpen(url) { if !$0 { unavailable = true } }
-        } else if ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-            if host == "maps.apple.com" || host == "maps.google.com" || host == "apps.apple.com" {
-                systemOpen(url) { if !$0 { unavailable = true } }
-            } else { external = CenterPage(url: url) }
-        } else {
-            systemOpen(url) { if !$0 { unavailable = true } }
         }
     }
 }

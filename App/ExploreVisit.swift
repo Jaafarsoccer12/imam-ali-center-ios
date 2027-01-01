@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-private let directoryWash = Color(red: 236/255, green: 235/255, blue: 223/255)
+private let directoryWash = CenterInk.wash
 
 private struct DirectoryPage: Identifiable {
     let name: String
@@ -25,12 +25,14 @@ private struct DirectoryGroup: Identifiable {
 
     static let groups = [
         DirectoryGroup(title: "Services", symbol: "hand.raised", subtitle: "Marriage, family care, hall rental", pages: [
+            .init("Forms & requests", "/forms/", "apply send requests volunteer inquiry newsletter"),
             .init("Services overview", "/#services", "care services at the Center"),
             .init("Marriage & Nikah", "/marriage/", "wedding premarital ceremony certificate"),
             .init("Divorce guidance", "/divorce/", "marriage mediation separation"),
             .init("Funeral & Janazah", "/funeral/", "burial death rites funeral guidance"),
             .init("Consultation", "/consultation/", "scholar appointment guidance experts counseling"),
             .init("Hall & event rental", "/rent-a-hall/", "reserve book venue Ghadeer Hall Small Hall"),
+            .init("Hall rental form", "/hall-rental/", "fees rent costs reservations"),
             .init("Community membership", "/membership/", "member join application"),
             .init("Request a service", "/service-request/", "application inquiry form")
         ]),
@@ -52,6 +54,8 @@ private struct DirectoryGroup: Identifiable {
             .init("Sport activities", "/sport-activities/", "sports athletics youth"),
             .init("Sponsorship", "/sponsorship/", "sponsor events partners"),
             .init("Archive", "/archive/", "programs past events"),
+            .init("Watch & listen", "/watch-listen/", "shorts lectures videos"),
+            .init("Seasonal programs", "/seasonal/", "women youth majlis"),
             .init("Gallery", "/gallery/", "photos images videos media shorts")
         ]),
         DirectoryGroup(title: "Resources", symbol: "books.vertical", subtitle: "Library, directories and support", pages: [
@@ -67,14 +71,20 @@ private struct DirectoryGroup: Identifiable {
             .init("Donate", "/donate/", "giving donations support PayPal khums zakat sadaqa Zelle"),
             .init("Prayer times", "/prayer-times/", "salah salat namaz fajr sunrise dhuhr asr maghrib isha"),
             .init("Hijri calendar", "/hijri-calendar/", "islamic lunar dates"),
-            .init("IAC mobile app", "/mobile-app/", "app store iPhone Android Google Play reminders"),
+            .init("IAC mobile app", "/mobile-app/", "prayer times schedule contact"),
+            .init("Social channels", "/channels/", "youtube instagram facebook telegram whatsapp"),
             .init("Weekly newsletter", "/#newsletter", "email signup join subscribe announcements")
         ]),
         DirectoryGroup(title: "About us", symbol: "building.columns", subtitle: "The Center, our scholars and staff", pages: [
             .init("About Imam Ali Center", "/about/", "about us mission history IAC community"),
             .init("Staff & volunteers", "/staff/", "get involved team people"),
             .init("Our scholars", "/our-scholars/", "sheikh imam teachers leadership"),
-            .init("Privacy policy", "https://jaafarsoccer12.github.io/imam-ali-center-ios/privacy.html", "privacy data retention deletion")
+            .init("Daily wisdom", "/wisdom/", "sayings"),
+            .init("App privacy", "/app-privacy/", "privacy data retention deletion"),
+            .init("Website privacy policy", "/privacy-policy/"),
+            .init("Terms & conditions", "/terms/"),
+            .init("Cookie policy", "/cookie-policy/"),
+            .init("Refund & cancellation policy", "/refund-policy/")
         ])
     ]
 }
@@ -83,7 +93,7 @@ private struct DirectoryEyebrow: View {
     let text: String
     var body: some View {
         Text(text.uppercased()).font(.subheadline.weight(.bold)).tracking(0.65)
-            .fixedSize(horizontal: false, vertical: true).foregroundStyle(CenterInk.rust)
+            .fixedSize(horizontal: false, vertical: true).foregroundStyle(CenterInk.accent)
     }
 }
 
@@ -100,7 +110,7 @@ private struct DirectoryHeading: View {
         VStack(alignment: .leading, spacing: 7) {
             if !typeSize.isAccessibilitySize { DirectoryEyebrow(text: label) }
             Text(title).font(.system(size: titleSize, weight: .medium, design: .serif))
-                .tracking(-1).foregroundStyle(CenterInk.pine).fixedSize(horizontal: false, vertical: true)
+                .tracking(-1).foregroundStyle(CenterInk.ink).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -122,8 +132,8 @@ private struct DirectorySearchInput: UIViewRepresentable {
         field.addTarget(context.coordinator, action: #selector(Coordinator.changed(_:)), for: .editingChanged)
         field.font = UIFont.preferredFont(forTextStyle: .body)
         field.adjustsFontForContentSizeCategory = true
-        field.textColor = UIColor(CenterInk.pine)
-        field.tintColor = UIColor(CenterInk.pine)
+        field.textColor = UIColor(CenterInk.ink)
+        field.tintColor = UIColor(CenterInk.ink)
         field.returnKeyType = .search
         field.autocapitalizationType = .none
         field.autocorrectionType = .no
@@ -134,7 +144,7 @@ private struct DirectorySearchInput: UIViewRepresentable {
         field.accessibilityHint = "Find a page by its name or a keyword, such as Nikah."
 
         let icon = UIImageView(image: UIImage(systemName: "magnifyingglass"))
-        icon.tintColor = UIColor(CenterInk.pine)
+        icon.tintColor = UIColor(CenterInk.ink)
         icon.contentMode = .center
         icon.frame = CGRect(x: 0, y: 0, width: 43, height: 40)
         icon.isAccessibilityElement = false
@@ -222,7 +232,7 @@ struct ExploreScreen: View {
                     } else {
                         let count = results.reduce(0) { $0 + $1.1.count }
                         Text(count == 1 ? "1 matching page" : "\(count) matching pages")
-                            .font(.body.weight(.semibold)).foregroundStyle(CenterInk.pine)
+                            .font(.body.weight(.semibold)).foregroundStyle(CenterInk.ink)
                             .accessibilityAddTraits(.isHeader).padding(.bottom, 5)
                         ForEach(results, id: \.0.id) { group, pages in
                             DirectoryEyebrow(text: group.title).padding(.top, 12).padding(.bottom, 8)
@@ -237,7 +247,7 @@ struct ExploreScreen: View {
             .frame(maxWidth: .infinity)
         }
         .scrollDismissesKeyboard(.interactively)
-        .foregroundStyle(CenterInk.pine)
+        .foregroundStyle(CenterInk.ink)
         .background(CenterInk.paper)
     }
 
@@ -250,14 +260,14 @@ struct ExploreScreen: View {
             if !search.isEmpty {
                 Button { search = ""; searchFocused = true } label: {
                     Image(systemName: "xmark.circle.fill").font(.title3)
-                        .foregroundStyle(CenterInk.pine).frame(minWidth: 48, minHeight: 52)
+                        .foregroundStyle(CenterInk.ink).frame(minWidth: 48, minHeight: 52)
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityLabel("Clear search")
             }
         }
         .padding(.trailing, search.isEmpty ? 0 : 2).frame(minHeight: 56)
         .background(directoryWash, in: RoundedRectangle(cornerRadius: 11))
-        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(CenterInk.pine.opacity(searchFocused ? 1 : 0.6),
+        .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(CenterInk.ink.opacity(searchFocused ? 1 : 0.6),
                                                                 lineWidth: searchFocused ? 2 : 1))
         .accessibilityElement(children: .contain)
     }
@@ -272,7 +282,7 @@ struct ExploreScreen: View {
             HStack(spacing: 12) {
                 if !textSize.isAccessibilitySize {
                     Image(systemName: group.symbol).font(.title3.weight(.medium))
-                        .frame(width: 45, height: 46).foregroundStyle(CenterInk.pine)
+                        .frame(width: 45, height: 46).foregroundStyle(CenterInk.ink)
                         .background(directoryWash, in: RoundedRectangle(cornerRadius: 10))
                         .accessibilityHidden(true)
                 }
@@ -283,7 +293,7 @@ struct ExploreScreen: View {
                 .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 Spacer(minLength: 4)
                 Image(systemName: isExpanded ? "chevron.up" : "chevron.down")
-                    .font(.body.weight(.semibold)).foregroundStyle(CenterInk.pine).accessibilityHidden(true)
+                    .font(.body.weight(.semibold)).foregroundStyle(CenterInk.ink).accessibilityHidden(true)
             }
             .padding(.vertical, 16).frame(minHeight: 69).contentShape(Rectangle())
         }
@@ -318,12 +328,10 @@ struct ExploreScreen: View {
 
 struct VisitScreen: View {
     let open: (URL) -> Void
-    @Environment(\.openURL) private var external
     @Environment(\.dynamicTypeSize) private var textSize
-    @State private var unavailableMessage: String?
+    @State private var copyValue: String?
     private let center = CLLocationCoordinate2D(latitude: 38.74365, longitude: -77.19060)
     private let address = "7900 Backlick Rd\nSpringfield, VA 22150"
-    private let mapURL = URL(string: "https://maps.google.com/?q=7900+Backlick+Rd,+Springfield,+VA+22150")!
 
     var body: some View {
         ScrollView {
@@ -335,11 +343,11 @@ struct VisitScreen: View {
                 locationCard
                 DirectoryEyebrow(text: "Contact the Center").padding(.top, 26).padding(.bottom, 12)
                     .accessibilityAddTraits(.isHeader)
-                directContact("Call the Center", value: "(571) 444-3578", symbol: "phone.fill") {
-                    launch("tel:+15714443578", fallback: "Call the Center at (571) 444-3578.")
+                directContact("Center phone", value: "(571) 444-3578", symbol: "phone.fill") {
+                    copyValue = "(571) 444-3578"
                 }
-                directContact("Email the Center", value: "iacdmv@gmail.com", symbol: "envelope.fill") {
-                    launch("mailto:iacdmv@gmail.com", fallback: "Email the Center at iacdmv@gmail.com.")
+                directContact("Center email", value: "admin@ImamAliCenter.org", symbol: "envelope.fill") {
+                    copyValue = "admin@ImamAliCenter.org"
                 }.padding(.top, 9)
                 Text("For parking, accessibility, or a program schedule check, please call before your visit.")
                     .font(.body).foregroundStyle(CenterInk.muted).lineSpacing(3)
@@ -347,7 +355,7 @@ struct VisitScreen: View {
                 DirectoryEyebrow(text: "Get in touch").padding(.top, 28).padding(.bottom, 10)
                     .accessibilityAddTraits(.isHeader)
                 DirectoryRule()
-                visitRow("Send an inquiry", value: "Ask about services, events or visiting", symbol: "text.bubble") {
+                visitRow("Contact form", value: "Ask about services, events or visiting", symbol: "text.bubble") {
                     open(centerURL("/contact/#contact-form"))
                 }
                 visitRow("Weekly newsletter", value: "Program updates and community news", symbol: "newspaper") {
@@ -359,41 +367,43 @@ struct VisitScreen: View {
                 visitRow("View programs", value: "Weekly and seasonal gatherings", symbol: "calendar") {
                     open(centerURL("/events/"))
                 }
-                socialLinks
+                visitRow("Social channels", value: "Find and copy IAC account links", symbol: "person.2") { open(centerURL("/channels/")) }
+                visitRow("App privacy", value: "Data use, consent and deletion requests", symbol: "hand.raised") {
+                    open(centerURL("/app-privacy/"))
+                }
                 Text("Imam Ali Center is a nonprofit charitable organization established by Imam Shirazi World Foundation, a 501(c)(3) organization.")
                     .font(.subheadline).lineSpacing(2).foregroundStyle(CenterInk.muted).padding(.top, 22)
             }
             .padding(.horizontal, textSize.isAccessibilitySize ? 16 : 20).padding(.top, 22).padding(.bottom, 32)
             .frame(maxWidth: 650).frame(maxWidth: .infinity)
         }
-        .foregroundStyle(CenterInk.pine).background(CenterInk.paper)
-        .alert("Contact Imam Ali Center", isPresented: Binding(get: { unavailableMessage != nil }, set: { if !$0 { unavailableMessage = nil } })) {
+        .foregroundStyle(CenterInk.ink).background(CenterInk.paper)
+        .alert("Copy details", isPresented: Binding(get: { copyValue != nil }, set: { if !$0 { copyValue = nil } })) {
             Button("Copy", action: {
-                if unavailableMessage?.contains("@") == true { UIPasteboard.general.string = "iacdmv@gmail.com" }
-                else { UIPasteboard.general.string = "(571) 444-3578" }
-                unavailableMessage = nil
+                UIPasteboard.general.string = copyValue
+                copyValue = nil
             })
-            Button("Close", role: .cancel) { unavailableMessage = nil }
-        } message: { Text(unavailableMessage ?? "") }
+            Button("Close", role: .cancel) { copyValue = nil }
+        } message: { Text(copyValue ?? "") }
     }
 
     private var locationCard: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1400, longitudinalMeters: 1400)), interactionModes: []) {
-                Marker("Imam Ali Center", coordinate: center).tint(CenterInk.rust)
+            Map(initialPosition: .region(MKCoordinateRegion(center: center, latitudinalMeters: 1400, longitudinalMeters: 1400)), interactionModes: [.pan, .zoom]) {
+                Marker("Imam Ali Center", coordinate: center).tint(CenterInk.accent)
             }
             .mapStyle(.standard(elevation: .flat, emphasis: .automatic, pointsOfInterest: .excludingAll))
             .frame(height: 220).accessibilityLabel("Map showing Imam Ali Center in Springfield, Virginia")
             VStack(alignment: .leading, spacing: 14) {
                 Text(address).font(.system(.title2, design: .serif).weight(.semibold)).lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true).textSelection(.enabled)
-                Link(destination: mapURL) {
-                    Label("Get directions", systemImage: "location.fill")
+                Button { copyValue = address } label: {
+                    Label("Copy address", systemImage: "doc.on.doc")
                         .font(.body.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                         .padding(.horizontal, 12).padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 52)
-                        .foregroundStyle(.white).background(CenterInk.pine, in: RoundedRectangle(cornerRadius: 9))
+                        .foregroundStyle(CenterInk.onAccent).background(CenterInk.accent, in: RoundedRectangle(cornerRadius: 9))
                         .contentShape(Rectangle())
-                }.accessibilityHint("Opens directions to 7900 Backlick Road in Maps.")
+                }.accessibilityHint("Copies the Center’s street address.")
             }.padding(16)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -406,20 +416,20 @@ struct VisitScreen: View {
         Button(action: action) {
             HStack(spacing: 12) {
                 if !textSize.isAccessibilitySize {
-                    Image(systemName: symbol).font(.title3).foregroundStyle(CenterInk.pine)
+                    Image(systemName: symbol).font(.title3).foregroundStyle(CenterInk.ink)
                         .frame(width: 36).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title).font(.body.weight(.semibold))
-                    Text(value).font(.body).foregroundStyle(CenterInk.pine)
+                    Text(value).font(.body).foregroundStyle(CenterInk.ink)
                 }
                 .fixedSize(horizontal: false, vertical: true).layoutPriority(1)
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.body.weight(.medium)).accessibilityHidden(true)
+                Image(systemName: "doc.on.doc").font(.body.weight(.medium)).accessibilityHidden(true)
             }
             .padding(.horizontal, 14).padding(.vertical, 13).frame(maxWidth: .infinity, minHeight: 64, alignment: .leading)
             .background(directoryWash, in: RoundedRectangle(cornerRadius: 10))
-            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(CenterInk.pine.opacity(0.42), lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(CenterInk.ink.opacity(0.42), lineWidth: 1))
             .contentShape(Rectangle())
         }.buttonStyle(.plain).accessibilityElement(children: .combine)
     }
@@ -429,7 +439,7 @@ struct VisitScreen: View {
             Button(action: action) {
                 HStack(spacing: 14) {
                     if !textSize.isAccessibilitySize {
-                        Image(systemName: symbol).font(.title3).frame(width: 25).foregroundStyle(CenterInk.rust).accessibilityHidden(true)
+                        Image(systemName: symbol).font(.title3).frame(width: 25).foregroundStyle(CenterInk.accent).accessibilityHidden(true)
                     }
                     VStack(alignment: .leading, spacing: 3) {
                         Text(title).font(.body.weight(.semibold))
@@ -440,39 +450,6 @@ struct VisitScreen: View {
                 }.padding(.vertical, 13).frame(minHeight: 58).contentShape(Rectangle())
             }.buttonStyle(.plain)
             DirectoryRule()
-        }
-    }
-
-    private var socialLinks: some View {
-        let links: [(String, String)] = [
-            ("YouTube", "https://www.youtube.com/@ImamAliCenterVA"),
-            ("Instagram", "https://www.instagram.com/imamalicenterva/"),
-            ("Facebook", "https://facebook.com/imamalicenterva/"),
-            ("X", "https://twitter.com/imamalicenterva"),
-            ("Telegram", "https://t.me/ImamAliCenterVA"),
-            ("WhatsApp", "https://chat.whatsapp.com/IoCfRhJE6nJGsMWpXzqhkg")
-        ]
-        return VStack(alignment: .leading, spacing: 9) {
-            DirectoryEyebrow(text: "Follow IAC").accessibilityAddTraits(.isHeader)
-            LazyVGrid(columns: textSize.isAccessibilitySize ? [GridItem(.flexible())] :
-                        [GridItem(.adaptive(minimum: 140), spacing: 8)], spacing: 8) {
-                ForEach(links, id: \.0) { label, url in
-                    Link(destination: URL(string: url)!) {
-                        HStack {
-                            Text(label).font(.body.weight(.medium)).fixedSize(horizontal: false, vertical: true)
-                            Spacer(minLength: 2)
-                            Image(systemName: "arrow.up.right").font(.subheadline.weight(.medium)).accessibilityHidden(true)
-                        }.padding(.horizontal, 12).padding(.vertical, 8).frame(minHeight: 52)
-                        .background(directoryWash, in: RoundedRectangle(cornerRadius: 7))
-                    }
-                }
-            }
-        }.padding(.top, 28)
-    }
-
-    private func launch(_ url: String, fallback: String) {
-        external(URL(string: url)!) { accepted in
-            if !accepted { unavailableMessage = fallback }
         }
     }
 }

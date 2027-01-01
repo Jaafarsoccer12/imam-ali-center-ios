@@ -19,10 +19,8 @@ struct WeeklyMeeting: Identifiable, Codable, Equatable {
     }
 
     static let regular = [
-        WeeklyMeeting(name: "Dua Tawassul", speaker: "Brother Jaafar Al-Sadeq", category: "Supplication", weekday: 3, hour: 19, minute: 0),
         WeeklyMeeting(name: "Dua Kumayl", speaker: "Qari Moqset Moqami", category: "Supplication", weekday: 5, hour: 19, minute: 0),
-        WeeklyMeeting(name: "Friday Prayer", speaker: "Sheikh Mustafa Akhound", category: "Congregational prayer", weekday: 6, hour: 13, minute: 10),
-        WeeklyMeeting(name: "Qur’an Circle", speaker: "Qari Dr. Komail Sheikhzada", category: "Qur’an", weekday: 6, hour: 18, minute: 0)
+        WeeklyMeeting(name: "Friday Prayer", speaker: "Sheikh Muhammad Baghernejad", category: "Congregational prayer", weekday: 6, hour: 12, minute: 0)
     ]
 }
 
@@ -152,7 +150,7 @@ final class WeeklyScheduleStore: ObservableObject {
         let date: Date
         let meetings: [WeeklyMeeting]
     }
-    private let cacheKey = "center.weeklySchedule.v1"
+    private let cacheKey = "center.weeklySchedule.v2"
     private var lastSuccess = Date.distantPast
     private var lastAttempt = Date.distantPast
     private var fetch: Task<Void, Never>?

@@ -1,0 +1,12 @@
+{
+  "scripts": {
+    "test": "node --test reader.test.cjs"
+  },
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "lucide": "^0.468.0"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

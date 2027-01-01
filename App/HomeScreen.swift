@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeScreen: View {
     @ObservedObject private var schedule = WeeklyScheduleStore.shared
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var chosenMeeting: WeeklyMeeting?
     let open: (URL) -> Void
     let programs: () -> Void
@@ -39,15 +40,18 @@ struct HomeScreen: View {
     private var identity: some View {
         HStack(spacing: 10) {
             Image("iac-mark").resizable().renderingMode(.template).scaledToFit()
-                .frame(width: 40, height: 40).accessibilityHidden(true)
+                .foregroundStyle(colorScheme == .dark ? Color.white : Color.black)
+                .frame(width: 54, height: 54)
+                .frame(width: 40, height: 40)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text("Imam Ali Center").font(.custom("Georgia", size: 23, relativeTo: .title3))
                     .tracking(-0.7).accessibilityAddTraits(.isHeader)
                 if !typeSize.isAccessibilitySize {
-                    Text("Springfield, Virginia").font(.subheadline).foregroundStyle(CenterInk.muted)
+                    Text("Springfield, Virginia").font(.caption).foregroundStyle(CenterInk.muted)
                 }
             }
-        }.foregroundStyle(CenterInk.pine)
+        }.foregroundStyle(CenterInk.ink)
     }
 
     private var giveButton: some View {
@@ -55,14 +59,14 @@ struct HomeScreen: View {
             Label("Donate", systemImage: "heart")
                 .font(.body.weight(.semibold)).labelStyle(.titleAndIcon)
                 .padding(.horizontal, 13).padding(.vertical, 6).frame(minHeight: 48)
-                .background(CenterInk.pine.opacity(0.08), in: Capsule())
-                .foregroundStyle(CenterInk.pine)
+                .background(CenterInk.ink.opacity(0.08), in: Capsule())
+                .foregroundStyle(CenterInk.ink)
         }.buttonStyle(.plain).accessibilityIdentifier("donate")
     }
 
     private func sectionTitle(_ title: String) -> some View {
         Text(title).font(.custom("Georgia", size: 28, relativeTo: .title))
-            .tracking(-0.5).foregroundStyle(CenterInk.pine).accessibilityAddTraits(.isHeader)
+            .tracking(-0.5).foregroundStyle(CenterInk.ink).accessibilityAddTraits(.isHeader)
     }
 
     private var week: some View {
@@ -82,13 +86,13 @@ struct HomeScreen: View {
                                     Text(datePart(item.date, pattern: "MMM")).font(.subheadline.weight(.semibold))
                                     Text(datePart(item.date, pattern: "d")).font(.title2.weight(.medium))
                                 }
-                                .foregroundStyle(CenterInk.rust)
+                                .foregroundStyle(CenterInk.accent)
                                 .padding(5).frame(minWidth: 56, minHeight: 59)
-                                .background(Color(red: 0.94, green: 0.91, blue: 0.85), in: RoundedRectangle(cornerRadius: 9))
+                                .background(CenterInk.wash, in: RoundedRectangle(cornerRadius: 9))
                                 .accessibilityHidden(true)
                             }
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(item.meeting.name).font(.headline).foregroundStyle(CenterInk.pine)
+                                Text(item.meeting.name).font(.headline).foregroundStyle(CenterInk.ink)
                                 Text(datePart(item.date, pattern: typeSize.isAccessibilitySize ? "EEEE, MMMM d" : "EEEE") + " · " + item.meeting.timeLabel)
                                     .font(.body).foregroundStyle(CenterInk.muted)
                             }
@@ -112,7 +116,7 @@ struct HomeScreen: View {
         Button(action: programs) {
             Label("Full schedule", systemImage: "calendar").font(.body.weight(.semibold))
                 .padding(.horizontal, 10).frame(minHeight: 48).contentShape(Rectangle())
-        }.buttonStyle(.plain).foregroundStyle(CenterInk.pine)
+        }.buttonStyle(.plain).foregroundStyle(CenterInk.ink)
     }
 
     private let shortcuts = [
@@ -134,11 +138,12 @@ struct HomeScreen: View {
                             Text(item.1).font(.body.weight(.semibold))
                         }
                         .frame(maxWidth: .infinity, minHeight: 79, alignment: .leading).padding(13)
-                        .background(Color.white.opacity(0.52), in: RoundedRectangle(cornerRadius: 12))
+                        .background(CenterInk.wash, in: RoundedRectangle(cornerRadius: 12))
                         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(CenterInk.line) }
-                    }.buttonStyle(.plain).foregroundStyle(CenterInk.pine)
+                    }.buttonStyle(.plain).foregroundStyle(CenterInk.ink)
                 }
             }
+            actionRow("Forms & requests", path: "/forms/")
             actionRow("All community services", path: "/#services")
         }
     }
@@ -163,7 +168,7 @@ struct HomeScreen: View {
                                     .overlay { Image(school.2).resizable().scaledToFill() }
                                     .clipShape(RoundedRectangle(cornerRadius: 12))
                                     .accessibilityHidden(true)
-                                Text(school.0).font(.title3.weight(.semibold)).foregroundStyle(CenterInk.pine).padding(.top, 3)
+                                Text(school.0).font(.title3.weight(.semibold)).foregroundStyle(CenterInk.ink).padding(.top, 3)
                                 Text(school.1).font(.body).foregroundStyle(CenterInk.muted)
                             }
                             .multilineTextAlignment(.leading)
@@ -181,15 +186,15 @@ struct HomeScreen: View {
 
     private var wisdom: some View {
         let item = HomeEdition.shared.saying
-        return Button { if let url = URL(string: item.url) { open(url) } } label: {
+        return Button { open(centerURL("/wisdom/")) } label: {
             VStack(alignment: .leading, spacing: 12) {
-                Label("Daily wisdom", systemImage: "sparkle").font(.headline).foregroundStyle(CenterInk.rust)
+                Label("Daily wisdom", systemImage: "sparkle").font(.headline).foregroundStyle(CenterInk.accent)
                 Text("“" + item.text + "”").font(.custom("Georgia-Italic", size: 21, relativeTo: .title3))
-                Label(item.label, systemImage: "arrow.up.right").font(.subheadline.weight(.medium))
+                Label(item.label, systemImage: "book").font(.subheadline.weight(.medium))
             }
-            .multilineTextAlignment(.leading).foregroundStyle(CenterInk.pine)
+            .multilineTextAlignment(.leading).foregroundStyle(CenterInk.ink)
             .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color(red: 0.94, green: 0.92, blue: 0.87), in: RoundedRectangle(cornerRadius: 14))
+            .background(CenterInk.wash, in: RoundedRectangle(cornerRadius: 14))
         }.buttonStyle(.plain)
     }
 
@@ -202,7 +207,7 @@ struct HomeScreen: View {
             actionRow("About the Center", path: "/about/")
             actionRow("Ways to give", path: "/donate/")
             actionRow("Plan your visit", path: "/contact/")
-            actionRow("Privacy policy", path: "https://jaafarsoccer12.github.io/imam-ali-center-ios/privacy.html")
+            actionRow("Privacy policy", path: "/app-privacy/")
         }
     }
 
@@ -215,7 +220,7 @@ struct HomeScreen: View {
             }
             .padding(.vertical, 8).frame(minHeight: 54).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).foregroundStyle(CenterInk.pine)
+        .buttonStyle(.plain).foregroundStyle(CenterInk.ink)
         .overlay(alignment: .bottom) { Divider() }
     }
 }
@@ -241,7 +246,7 @@ private struct UpcomingGathering: View {
                 Spacer()
                 Button { dismiss() } label: {
                     Text("Done").font(.body.weight(.semibold)).padding(.horizontal, 15)
-                        .frame(minHeight: 48).background(CenterInk.pine.opacity(0.08), in: Capsule())
+                        .frame(minHeight: 48).background(CenterInk.ink.opacity(0.08), in: Capsule())
                 }
             }.padding(.horizontal, 20).padding(.top, 16).padding(.bottom, 5)
             Divider()
@@ -255,12 +260,12 @@ private struct UpcomingGathering: View {
                     Button { reviewingCalendar = true } label: {
                         Label("Add to calendar", systemImage: "calendar.badge.plus").font(.body.weight(.semibold))
                             .padding(.horizontal, 12).padding(.vertical, 9).frame(maxWidth: .infinity, minHeight: 52)
-                            .foregroundStyle(.white).background(CenterInk.pine, in: RoundedRectangle(cornerRadius: 12))
+                            .foregroundStyle(CenterInk.onAccent).background(CenterInk.accent, in: RoundedRectangle(cornerRadius: 12))
                     }.padding(.top, 4)
                 }.frame(maxWidth: 600, alignment: .leading).padding(20).frame(maxWidth: .infinity)
             }
         }
-        .foregroundStyle(CenterInk.pine).buttonStyle(.plain).background(CenterInk.paper)
+        .foregroundStyle(CenterInk.ink).buttonStyle(.plain).background(CenterInk.paper)
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
         .sheet(isPresented: $reviewingCalendar) {
             MeetingCalendarEditor(meeting: meeting) { reviewingCalendar = false }.ignoresSafeArea()

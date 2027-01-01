@@ -55,7 +55,7 @@ struct CoverStory: View {
             VStack(alignment: .leading, spacing: 9) {
                 let parts = slide.title.components(separatedBy: "\n")
                 (Text(parts[0] + " ").font(.custom("Georgia", size: 35, relativeTo: .largeTitle))
-                 + Text(parts.dropFirst().joined(separator: " ")).font(.custom("Georgia-Italic", size: 35, relativeTo: .largeTitle)).foregroundColor(CenterInk.gold))
+                 + Text(parts.dropFirst().joined(separator: " ")).font(.custom("Georgia-Italic", size: 35, relativeTo: .largeTitle)).foregroundColor(.white))
                     .tracking(-0.6).accessibilityAddTraits(.isHeader)
                 Text(slide.description).font(.body).lineSpacing(2)
                 ViewThatFits(in: .horizontal) {
@@ -71,11 +71,14 @@ struct CoverStory: View {
                 }
                 .padding(.top, 5)
             }
-            .foregroundStyle(CenterInk.paper)
+            .foregroundStyle(.white)
             .fixedSize(horizontal: false, vertical: true)
             .padding(18)
+            .id(slide.id)
+            .transition(reduceMotion ? .identity : .opacity.combined(with: .offset(y: 5)))
         }
-        .background(CenterInk.pine)
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.25), value: index)
+        .background(CenterInk.cover)
         .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
         .fullScreenCover(isPresented: $viewingPhoto) {
             CommunityPhotoViewer(slides: slides, index: $index)
@@ -118,8 +121,8 @@ struct CoverStory: View {
                 .font(.body.weight(.semibold))
                 .padding(.horizontal, 15).padding(.vertical, 8)
                 .frame(minHeight: 50)
-                .background(CenterInk.gold, in: RoundedRectangle(cornerRadius: 12))
-                .foregroundStyle(CenterInk.pine)
+                .background(.white, in: RoundedRectangle(cornerRadius: 12))
+                .foregroundStyle(CenterInk.cover)
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("feature-action")

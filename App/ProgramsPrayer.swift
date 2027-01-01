@@ -3,11 +3,11 @@ import EventKit
 import EventKitUI
 
 private enum AlmanacStyle {
-    static let paper = Color(red: 248/255, green: 246/255, blue: 240/255)
-    static let pine = Color(red: 17/255, green: 63/255, blue: 56/255)
-    static let rust = Color(red: 161/255, green: 70/255, blue: 43/255)
-    static let gold = Color(red: 151/255, green: 106/255, blue: 44/255)
-    static let muted = Color(red: 82/255, green: 95/255, blue: 85/255)
+    static let paper = CenterInk.paper
+    static let pine = CenterInk.ink
+    static let rust = CenterInk.accent
+    static let gold = CenterInk.gold
+    static let muted = CenterInk.muted
     static let hairline = pine.opacity(0.19)
     static func url(_ path: String) -> URL { URL(string: "https://imamalicenter.org" + path)! }
 }
@@ -67,7 +67,6 @@ struct MeetingCalendarEditor: UIViewControllerRepresentable {
         event.timeZone = SpringfieldClock.zone
         event.location = meeting.location == "Imam Ali Center" ? "Imam Ali Center, 7900 Backlick Rd, Springfield, VA 22150" : meeting.location
         event.notes = meeting.speaker + ". Check the IAC events page for schedule updates."
-        event.url = AlmanacStyle.url("/events/")
         event.addRecurrenceRule(EKRecurrenceRule(recurrenceWith: .weekly, interval: 1, end: nil))
         let editor = EKEventEditViewController()
         editor.eventStore = store
@@ -157,10 +156,10 @@ struct ProgramsScreen: View {
     private func programTab(_ text: String, accessibleTitle: String, selected: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Text(text).font(.body.weight(.semibold))
-                .foregroundStyle(selected ? .white : AlmanacStyle.pine)
+                .foregroundStyle(selected ? CenterInk.onAccent : AlmanacStyle.pine)
                 .padding(.horizontal, 8).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(selected ? AlmanacStyle.pine : AlmanacStyle.paper, in: RoundedRectangle(cornerRadius: 10))
+                .background(selected ? CenterInk.accent : AlmanacStyle.paper, in: RoundedRectangle(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).strokeBorder(AlmanacStyle.pine.opacity(selected ? 0 : 0.3), lineWidth: 1) }
         }
         .buttonStyle(.plain).accessibilityLabel(accessibleTitle).accessibilityAddTraits(selected ? .isSelected : [])
@@ -299,7 +298,7 @@ struct HomePrayerCard: View {
         }
         .padding(.horizontal, 16).padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
-        .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 244/255, green: 240/255, blue: 228/255)))
+        .background(RoundedRectangle(cornerRadius: 12).fill(CenterInk.wash))
         .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(AlmanacStyle.pine.opacity(0.18), lineWidth: 1) }
     }
 
@@ -332,7 +331,7 @@ struct PrayerScreen: View {
                         layout {
                             HStack(spacing: 12) {
                                 Image(systemName: ["moon.stars", "sunrise", "sun.max", "sun.haze", "sunset", "moon"][index])
-                                    .font(.body).frame(minWidth: 26).foregroundStyle(AlmanacStyle.gold).accessibilityHidden(true)
+                                    .font(.body).frame(minWidth: 26).foregroundStyle(CenterInk.muted).accessibilityHidden(true)
                                 Text(item.name).font(.system(.title2, design: .serif, weight: item == next ? .semibold : .regular))
                             }
                             if typeSize < .xxxLarge { Spacer(minLength: 0) }
@@ -370,7 +369,7 @@ struct PrayerScreen: View {
                 Text("Next prayer").font(.headline)
                 Spacer()
                 Image(systemName: "sun.horizon").font(.title3.weight(.medium)).accessibilityHidden(true)
-            }.foregroundStyle(Color(red: 0.95, green: 0.85, blue: 0.67))
+            }.foregroundStyle(Color.white.opacity(0.9))
             layout {
                 Text(next.name).font(.system(.largeTitle, design: .serif))
                 if typeSize < .xxLarge { Spacer(minLength: 0) }
@@ -390,7 +389,7 @@ struct PrayerScreen: View {
             .font(.body).foregroundStyle(.white.opacity(0.87))
         }
         .padding(18).foregroundStyle(.white)
-        .background(RoundedRectangle(cornerRadius: 13).fill(AlmanacStyle.pine))
+        .background(RoundedRectangle(cornerRadius: 13).fill(CenterInk.cover))
     }
 
     private func method() -> some View {

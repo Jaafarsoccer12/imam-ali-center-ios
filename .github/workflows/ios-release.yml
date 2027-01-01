@@ -59,7 +59,7 @@ jobs:
             PROVISIONING_PROFILE_SPECIFIER="$PROFILE_NAME" \
             PRODUCT_BUNDLE_IDENTIFIER="$BUNDLE_ID" \
             MARKETING_VERSION=1.0.4 \
-            CURRENT_PROJECT_VERSION=13
+            CURRENT_PROJECT_VERSION=15
 
           app_bundle="$RUNNER_TEMP/ImamAliCenter.xcarchive/Products/Applications/ImamAliCenter.app"
           info_plist="$app_bundle/Info.plist"
@@ -69,11 +69,12 @@ jobs:
           printf 'Auditing archive: %s %s (%s)\n' "$actual_bundle_id" "$actual_version" "$actual_build"
           test "$actual_bundle_id" = "$BUNDLE_ID"
           test "$actual_version" = '1.0.4'
-          test "$actual_build" = '13'
+          test "$actual_build" = '15'
           sdk_version=$(xcrun --sdk iphoneos --show-sdk-version)
           sdk_major=${sdk_version%%.*}
           printf 'Auditing iOS SDK: %s\n' "$sdk_version"
           test "$sdk_major" -ge 26
+          python3 Tools/review_check.py "$app_bundle"
 
           if /usr/bin/grep -R -a -q 'NSUserTrackingUsageDescription' "$app_bundle"; then
             echo '::error title=Privacy check::NSUserTrackingUsageDescription must not be present anywhere in the app archive.'
@@ -106,6 +107,7 @@ jobs:
           plutil -create xml1 "$export_options"
           /usr/libexec/PlistBuddy -c 'Add :method string app-store-connect' "$export_options"
           /usr/libexec/PlistBuddy -c 'Add :signingStyle string manual' "$export_options"
+          /usr/libexec/PlistBuddy -c 'Add :manageAppVersionAndBuildNumber bool false' "$export_options"
           /usr/libexec/PlistBuddy -c "Add :teamID string $DEVELOPMENT_TEAM" "$export_options"
           /usr/libexec/PlistBuddy -c 'Add :provisioningProfiles dict' "$export_options"
           /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$BUNDLE_ID string $PROFILE_NAME" "$export_options"
@@ -120,6 +122,7 @@ jobs:
           set -euo pipefail
           ipa_path="$(find "$RUNNER_TEMP/export" -maxdepth 1 -name '*.ipa' -print -quit)"
           test -n "$ipa_path"
+          python3 Tools/review_check.py "$ipa_path"
           xcrun altool --upload-app -f "$ipa_path" -t ios -u "$APPLE_ID" -p "$APPLE_APP_SPECIFIC_PASSWORD"
 
       - name: Preserve the signed IPA
