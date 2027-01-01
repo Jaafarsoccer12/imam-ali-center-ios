@@ -12,7 +12,7 @@ permissions:
 jobs:
   build-and-test:
     runs-on: macos-26-intel
-    timeout-minutes: 35
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       matrix:
@@ -41,6 +41,7 @@ jobs:
           PY
           )"
           xcrun simctl bootstatus "$device_id" -b
+          echo "DEVICE_ID=$device_id" >> "$GITHUB_ENV"
 
           xcodebuild \
             -project ImamAliCenter.xcodeproj \
@@ -54,8 +55,12 @@ jobs:
 
           app_bundle="$PWD/DerivedData/Build/Products/Debug-iphonesimulator/ImamAliCenter.app"
           python3 Tools/review_check.py "$app_bundle"
+      - name: Run native review and accessibility tests
+        shell: bash
+        run: |
+          set -euo pipefail
           xcodebuild -project ImamAliCenter.xcodeproj -scheme ImamAliCenter \
-            -destination "platform=iOS Simulator,id=${device_id}" \
+            -destination "platform=iOS Simulator,id=$DEVICE_ID" \
             -derivedDataPath DerivedData -parallel-testing-enabled NO \
             -resultBundlePath ReviewTests.xcresult CODE_SIGNING_ALLOWED=NO test-without-building
 

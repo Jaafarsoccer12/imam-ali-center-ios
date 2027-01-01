@@ -46,7 +46,7 @@ def check_manifest(data):
                 for d in manifest['NSPrivacyAccessedAPITypes']), 'missing app-only UserDefaults reason')
 
 
-def check(files, source=False):
+def check(files, source=False, simulator=False):
     names = set(files)
     required = {'PrivacyInfo.xcprivacy', 'HomeEdition.json', 'Content/index.html',
                 'Content/mark.png', 'Content/app.css', 'Content/app.js', 'Content/time.js',
@@ -66,7 +66,11 @@ def check(files, source=False):
                     'NSPrivacyCollectedDataTypes')), 'review additional SDK manifest ' + name)
     if not source:
         info = plistlib.loads(files['Info.plist'])
-        require(info['CFBundleIdentifier'] == 'com.partner-auto-5118.imamalicenter', 'unexpected app ID')
+        expected_id = 'com.partner-auto-5118.imamalicenter'
+        if simulator:
+            require(info.get('DTPlatformName') == 'iphonesimulator', 'expected simulator build')
+            expected_id = 'org.imamalicenter.communityguide'
+        require(info['CFBundleIdentifier'] == expected_id, 'unexpected app ID')
         require(info['CFBundleShortVersionString'] == '1.0.4' and info['CFBundleVersion'] == '15',
                 'expected version 1.0.4 build 15')
         require(info.get('ITSAppUsesNonExemptEncryption') is False, 'review encryption declaration')
@@ -99,7 +103,10 @@ def main():
             require(len(files) == len(entries), 'duplicate files in IPA')
     else:
         files = {p.relative_to(target).as_posix(): p.read_bytes() for p in target.rglob('*') if p.is_file()}
-    check(files)
+    # Xcode uses a separate development identifier on Simulator. The archive and
+    # every IPA must still match the production app on App Store Connect.
+    simulator = target.suffix == '.app' and target.parent.name.endswith('-iphonesimulator')
+    check(files, simulator=simulator)
 
 
 if __name__ == '__main__':
