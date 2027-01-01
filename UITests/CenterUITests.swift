@@ -4,6 +4,8 @@ final class CenterUITests: XCTestCase {
     private func selectTab(_ name: String) {
         let tab = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", name)).firstMatch
         XCTAssertTrue(tab.waitForExistence(timeout: 8))
+        let hittable = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == YES"), object: tab)
+        wait(for: [hittable], timeout: 15)
         tab.tap()
     }
     func testStoreScreenshots() {
@@ -57,7 +59,7 @@ final class CenterUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Weekly schedule"].exists)
     }
     private func assertTouchSize(_ control: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(control.exists, file: file, line: line)
+        XCTAssertTrue(control.waitForExistence(timeout: 20), file: file, line: line)
         let frame = control.frame
         let label = control.label
         let screen = app.frame
@@ -77,8 +79,14 @@ final class CenterUITests: XCTestCase {
         for button in ["donate", "feature-action", "Previous feature", "Next feature"] {
             assertTouchSize(app.buttons[button])
         }
-        photo.swipeLeft()
-        XCTAssertEqual(app.buttons["Next feature"].value as? String, "Feature 2 of 5")
+        // Cross the page midpoint even on a slow simulator where a short flick
+        // may have too little velocity. Verify the actual page after animation.
+        let start = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.5))
+        let end = photo.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        let feature = app.buttons.matching(NSPredicate(format: "label == %@ AND value == %@",
+            "Next feature", "Feature 2 of 5")).firstMatch
+        XCTAssertTrue(feature.waitForExistence(timeout: 12))
         app.buttons["Previous feature"].tap()
         photo.tap()
         XCTAssertTrue(app.staticTexts["Photo 1 of 5"].waitForExistence(timeout: 4))
@@ -117,6 +125,9 @@ final class CenterUITests: XCTestCase {
         assertTouchSize(app.buttons["Done"])
         capture("Prayer at largest text")
         app.buttons["Done"].tap()
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == NO"),
+                                                    object: app.staticTexts["Prayer times"])
+        wait(for: [dismissed], timeout: 20)
         selectTab("Explore")
         assertTouchSize(app.textFields["Search the directory"])
         capture("Explore at largest text")
@@ -136,9 +147,11 @@ final class CenterUITests: XCTestCase {
         XCTAssertTrue(ready, "The system calendar editor should let the visitor review or cancel the event.")
         XCTAssertTrue(cancel.isHittable)
         // EventKit calls this "Done" on iOS 26 and "Add" on older systems.
-        let save = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label == %@", "add-button", "Add")).firstMatch
-        XCTAssertTrue(save.waitForExistence(timeout: 6))
+        let save = app.buttons.matching(NSPredicate(format: "identifier == %@ OR label IN %@",
+            "add-button", ["Add", "Done"])).firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 45))
         XCTAssertTrue(save.isEnabled)
+        XCTAssertTrue(app.cells["repeat-cell"].waitForExistence(timeout: 20))
         XCTAssertEqual(app.cells["repeat-cell"].value as? String, "Every Week")
         XCTAssertFalse((app.textFields["title-field"].value as? String ?? "").isEmpty)
         capture("Review recurring event")
