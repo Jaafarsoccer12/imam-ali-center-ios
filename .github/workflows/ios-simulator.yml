@@ -2,7 +2,7 @@ name: iOS Simulator Build
 
 on:
   push:
-    branches: [main, 'review/1.0.4-build15']
+    branches: [main, 'review/1.0.4-build16']
     paths-ignore: ['.github/workflows/ios-release.yml', 'docs/**', 'PRIVACY.md', 'README.md']
   workflow_dispatch:
 

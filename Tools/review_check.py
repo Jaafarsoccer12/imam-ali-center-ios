@@ -72,8 +72,8 @@ def check(files, source=False, simulator=False):
             require(info.get('DTPlatformName') == 'iphonesimulator', 'expected simulator build')
             expected_id = 'org.imamalicenter.communityguide'
         require(info['CFBundleIdentifier'] == expected_id, 'unexpected app ID')
-        require(info['CFBundleShortVersionString'] == '1.0.4' and info['CFBundleVersion'] == '15',
-                'expected version 1.0.4 build 15')
+        require(info['CFBundleShortVersionString'] == '1.0.4' and info['CFBundleVersion'] == '16',
+                'expected version 1.0.4 build 16')
         require(info.get('ITSAppUsesNonExemptEncryption') is False, 'review encryption declaration')
         require(not info.get('NSAppTransportSecurity', {}).get('NSAllowsArbitraryLoads'), 'insecure loads enabled')
         require(not [k for k in info if k.endswith('UsageDescription')], 'review requested permissions')

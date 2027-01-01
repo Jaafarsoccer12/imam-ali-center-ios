@@ -549,6 +549,18 @@ function offerDelivery(form, box) {
   };
 }
 
+function updateConditionalFields(form, config) {
+  for (const q of config.questions) {
+    if (!q.showIf) continue;
+    const field = form.elements.namedItem(q.name);
+    if (!field) continue;
+    const show = form.elements.namedItem(q.showIf.field)?.value === q.showIf.value;
+    field.disabled = !show;
+    field.closest('label').hidden = !show;
+    if (!show) field.value = '';
+  }
+}
+
 function chooseService(form, params) {
   const select = form.elements.service;
   if (!select) return;
@@ -622,18 +634,8 @@ function chooseService(form, params) {
           );
         })
         .join('');
-      function conditionalFields() {
-        for (const q of config.questions) {
-          if (!q.showIf) continue;
-          const field = form.elements.namedItem(q.name);
-          if (!field) continue;
-          const show = form.elements.namedItem(q.showIf.field)?.value === q.showIf.value;
-          field.disabled = !show;
-          field.closest('label').hidden = !show;
-        }
-      }
-      fields.onchange = conditionalFields;
-      conditionalFields();
+      fields.onchange = () => updateConditionalFields(form, config);
+      updateConditionalFields(form, config);
     }
     form.elements.topic?.addEventListener('change', questions);
     questions();
@@ -660,6 +662,11 @@ function draft(form, params) {
     if (params.has('hall'))
       hall.value = params.get('hall') === 'small' ? 'Small Hall' : 'Ghadeer Hall (Main)';
     function total() {
+      updateConditionalFields(form, library.questionnaire['rent-a-hall']);
+      const extra = $('input[name=extra][value=kitchen]', form);
+      extra.disabled = form.elements.kitchenNeeded.value !== 'Yes';
+      extra.closest('label').hidden = extra.disabled;
+      if (extra.disabled) extra.checked = false;
       const preview = $('.hall-fee-preview');
       if (!hall.value) {
         preview.textContent = 'Select a hall below to estimate the cost.';
@@ -667,7 +674,7 @@ function draft(form, params) {
         return;
       }
       const base = hall.value === 'Small Hall' ? 250 : 1250;
-      const cost = $$('input[name=extra]:checked', form).reduce(
+      const cost = $$('input[name=extra]:checked:not(:disabled)', form).reduce(
         (n, b) => n + ({ decoration: 150, cleaning: 150, utensils: 100, kitchen: 500 }[b.value] || 0),
         base,
       );

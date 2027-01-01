@@ -71,7 +71,15 @@ test('IAC requests require review and verification before sending, with a mocked
   for (const key of JSON.parse(window.eval('JSON.stringify(Object.keys(library.questionnaire))')))
     cases.push('service-request/?service=' + key);
   const tick = () => new Promise(resolve => setImmediate(resolve));
-  for (const page of cases) {
+  const configs = JSON.parse(window.eval('JSON.stringify(library.questionnaire)'));
+  const checks = cases.flatMap(page => {
+    const key = page === 'hall-rental' ? 'rent-a-hall' : new URLSearchParams(page.split('?')[1]).get('service');
+    // The dedicated estimator requires an actual hall. General service requests also allow undecided visitors.
+    const topics = page === 'hall-rental' ? ['Ghadeer Hall (Main)', 'Small Hall'] : configs[key]?.topics || [];
+    const kitchenAnswers = key === 'rent-a-hall' ? ['Yes', 'No', 'Not sure'] : [''];
+    return (topics.length ? topics : ['']).flatMap(topic => kitchenAnswers.map(kitchen => ({ page, topic, kitchen })));
+  });
+  for (const { page, topic, kitchen } of checks) {
     calls.length = 0;
     window.route(page, true);
     const form = document.querySelector('form');
@@ -85,7 +93,23 @@ test('IAC requests require review and verification before sending, with a mocked
     if (service) assert.equal(form.elements.service.value, service);
     // Selecting a topic can add a second set of fields and conditional questions.
     for (const el of form.getElementsByTagName('select')) {
-      if (!el.value) { el.selectedIndex = 1; el.dispatchEvent(new window.Event('change', { bubbles: true })); }
+      if (el.name === 'topic' && topic) el.value = topic;
+      else if (el.name === 'kitchenNeeded' && kitchen) el.value = 'Yes';
+      else if (!el.value && !el.disabled) el.selectedIndex = 1;
+      el.dispatchEvent(new window.Event('change', { bubbles: true }));
+    }
+    if (topic) assert.equal(form.elements.topic.value, topic);
+    if (kitchen) {
+      const { kitchenNeeded, kitchenUse } = form.elements;
+      assert.ok(kitchenUse.value && !kitchenUse.disabled, page);
+      const extra = form.querySelector('input[name=extra][value=kitchen]');
+      if (extra) extra.checked = true;
+      kitchenNeeded.value = kitchen;
+      kitchenNeeded.dispatchEvent(new window.Event('change', { bubbles: true }));
+      assert.equal(kitchenUse.disabled, kitchen !== 'Yes');
+      assert.equal(kitchenUse.closest('label').hidden, kitchen !== 'Yes');
+      if (extra) assert.equal(extra.checked, kitchen === 'Yes');
+      if (kitchen !== 'Yes') assert.equal(kitchenUse.value, '');
     }
     assert.doesNotMatch(form.textContent, /attached below|any attached documents/i);
     for (const el of form.elements) {
@@ -104,6 +128,12 @@ test('IAC requests require review and verification before sending, with a mocked
       review.click();
       assert.equal(form.querySelector('.verify'), null, page);
       form.elements.eventEndTime.value = '14:00';
+      if (topic === 'Small Hall') {
+        form.elements.attendees.value = '51';
+        review.click();
+        assert.equal(form.querySelector('.verify'), null, page);
+        form.elements.attendees.value = '50';
+      }
     }
     review.click();
     const verify = form.querySelector('.verify button');
@@ -123,11 +153,13 @@ test('IAC requests require review and verification before sending, with a mocked
     assert.equal(calls.length, 2, page);
     assert.equal(calls[1].action, service || page === 'hall-rental' ? 'service' : 'inquiry');
     assert.equal(calls[1].payload.policyConsent, true);
+    if (kitchen) assert.equal('kitchenUse' in calls[1].payload.fields, kitchen === 'Yes');
+    if (page === 'hall-rental') assert.equal(calls[1].payload.extras.includes('kitchen'), kitchen === 'Yes');
     assert.equal(calls[1].payload.marketingConsent, page === 'newsletter');
     assert.match(form.textContent, /Received by IAC/);
     assert.ok(form.textContent.includes(calls[1].payload.id.slice(0, 8).toUpperCase()));
     if (process.env.IAC_WORKER) await require('./worker-fixture.cjs')(page, calls[1], process.env.IAC_WORKER);
   }
-  t.diagnostic(cases.length + ' request paths, no network or real submissions');
-  if (process.env.IAC_WORKER) t.diagnostic(cases.length + ' inbox records confirmed in isolated SQLite');
+  t.diagnostic(cases.length + ' request paths, ' + checks.length + ' combinations, no real submissions');
+  if (process.env.IAC_WORKER) t.diagnostic(checks.length + ' inbox records confirmed in isolated SQLite');
 });
